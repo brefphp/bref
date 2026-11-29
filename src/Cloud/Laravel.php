@@ -3,6 +3,7 @@
 namespace Bref\Cloud;
 
 use Bref\Cloud;
+use Bref\LaravelHealthCheck\BrefHealthCheckServiceProvider;
 use Bref\Monolog\CloudWatchFormatter;
 use RuntimeException;
 
@@ -137,6 +138,8 @@ class Laravel
             'variables' => $this->variables,
             'scheduler' => $this->scheduler,
             'queue' => $this->queue,
+            // Bref Cloud runs the checks of bref/laravel-health-check when it is installed
+            'healthChecks' => class_exists(BrefHealthCheckServiceProvider::class),
         ];
         // Bref Cloud has the defaults, and validates the settings
         foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'beforeDeploy'] as $option) {
