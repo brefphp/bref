@@ -114,15 +114,28 @@ class Laravel
     }
 
     /**
-     * Allow the functions to call AWS, e.g. `->allow('ses:SendEmail', '*')`. Adds an IAM statement to
-     * `permissions`, which takes any statement (Deny, conditions…).
+     * Allow the functions to call AWS, e.g. `->allow('ses:SendEmail')`. Adds an IAM statement to
+     * `permissions`, which takes any statement (conditions…).
      *
      * @param string|list<string> $actions   IAM actions, e.g. `s3:GetObject` or `['sqs:SendMessage', 'sqs:GetQueueUrl']`.
-     * @param string|list<string> $resources ARNs, or `*`.
+     * @param string|list<string> $resources ARNs, all resources by default.
      */
-    public function allow(string|array $actions, string|array $resources): self
+    public function allow(string|array $actions, string|array $resources = '*'): self
     {
         $this->permissions[] = ['Effect' => 'Allow', 'Action' => $actions, 'Resource' => $resources];
+
+        return $this;
+    }
+
+    /**
+     * Deny actions to the functions, even those allowed elsewhere, e.g. `->deny('s3:DeleteObject')`.
+     *
+     * @param string|list<string> $actions   IAM actions, e.g. `s3:DeleteObject`.
+     * @param string|list<string> $resources ARNs, all resources by default.
+     */
+    public function deny(string|array $actions, string|array $resources = '*'): self
+    {
+        $this->permissions[] = ['Effect' => 'Deny', 'Action' => $actions, 'Resource' => $resources];
 
         return $this;
     }
