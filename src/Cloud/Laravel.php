@@ -114,6 +114,20 @@ class Laravel
     }
 
     /**
+     * Allow the functions to call AWS, e.g. `->allow('ses:SendEmail', '*')`. Adds an IAM statement to
+     * `permissions`, which takes any statement (Deny, conditions…).
+     *
+     * @param string|list<string> $actions   IAM actions, e.g. `s3:GetObject` or `['sqs:SendMessage', 'sqs:GetQueueUrl']`.
+     * @param string|list<string> $resources ARNs, or `*`.
+     */
+    public function allow(string|array $actions, string|array $resources): self
+    {
+        $this->permissions[] = ['Effect' => 'Allow', 'Action' => $actions, 'Resource' => $resources];
+
+        return $this;
+    }
+
+    /**
      * Run Artisan commands with the new code before it receives traffic, after the migrations of
      * `useDatabase()`: when one fails, the deployment fails and the previous version stays live.
      *
