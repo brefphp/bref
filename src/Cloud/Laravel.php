@@ -65,6 +65,7 @@ class Laravel
      * @param bool|array<int|string, string|array{memory?: int, timeout?: int, maxInstances?: int}> $queue        `true` for the `default` queue, or queue names, e.g. `['default', 'emails' => ['memory' => 2048]]`.
      * @param array{memory?: int, timeout?: int, maxInstances?: int}                                $worker       Settings of the queue workers.
      * @param array{memory?: int, timeout?: int}                                                    $artisan      Settings of the function that runs the scheduler and commands.
+     * @param list<array<string, mixed>>                                                            $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
      */
     public function __construct(
         public string $name,
@@ -80,6 +81,7 @@ class Laravel
         public array $web = [],
         public array $worker = [],
         public array $artisan = [],
+        public array $permissions = [],
     ) {
         // Ensures the root path is never empty
         if (empty($this->rootPath)) {
@@ -142,7 +144,7 @@ class Laravel
             'healthChecks' => class_exists(BrefHealthCheckServiceProvider::class),
         ];
         // Bref Cloud has the defaults, and validates the settings
-        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'beforeDeploy'] as $option) {
+        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'beforeDeploy', 'permissions'] as $option) {
             if ($this->$option !== null && $this->$option !== []) {
                 $config[$option] = $this->$option;
             }
