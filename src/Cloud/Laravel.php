@@ -44,6 +44,9 @@ class Laravel
     /** @var list<string> */
     private array $beforeDeploy = [];
 
+    /** @var list<array{file: string, content: string}> */
+    private array $cloudFormation = [];
+
     /** @var array<string, string> */
     public array $variables = [
         'APP_DEBUG' => '0',
@@ -118,7 +121,7 @@ class Laravel
      * `permissions`, which takes any statement (conditions…).
      *
      * @param string|list<string> $actions   IAM actions, e.g. `s3:GetObject` or `['sqs:SendMessage', 'sqs:GetQueueUrl']`.
-     * @param string|list<string> $resources ARNs, all resources by default.
+     * @param string|array        $resources ARNs, all resources by default. `Cloud::getAtt()` and `Cloud::sub()` reference the resources of `addCloudFormation()`.
      */
     public function allow(string|array $actions, string|array $resources = '*'): self
     {
@@ -131,11 +134,30 @@ class Laravel
      * Deny actions to the functions, even those allowed elsewhere, e.g. `->deny('s3:DeleteObject')`.
      *
      * @param string|list<string> $actions   IAM actions, e.g. `s3:DeleteObject`.
-     * @param string|list<string> $resources ARNs, all resources by default.
+     * @param string|array        $resources ARNs, all resources by default. `Cloud::getAtt()` and `Cloud::sub()` reference the resources of `addCloudFormation()`.
      */
     public function deny(string|array $actions, string|array $resources = '*'): self
     {
         $this->permissions[] = ['Effect' => 'Deny', 'Action' => $actions, 'Resource' => $resources];
+
+        return $this;
+    }
+
+    /**
+     * Deploy the resources of a CloudFormation file with the application, e.g. a DynamoDB table.
+     * Reference them in `variables` and `allow()` with `Cloud::ref()` and `Cloud::getAtt()`.
+     *
+     * @param string $path A YAML or JSON file with `Resources` and `Outputs`, relative to `rootPath`.
+     */
+    public function addCloudFormation(string $path): self
+    {
+        $file = $this->rootPath . '/' . $path;
+        $content = is_file($file) ? file_get_contents($file) : false;
+        if ($content === false) {
+            throw new RuntimeException("The CloudFormation file `$path` does not exist in `{$this->rootPath}`");
+        }
+        // Bref Cloud parses it
+        $this->cloudFormation[] = ['file' => $path, 'content' => $content];
 
         return $this;
     }
@@ -171,7 +193,7 @@ class Laravel
             'healthChecks' => class_exists(BrefHealthCheckServiceProvider::class),
         ];
         // Bref Cloud has the defaults, and validates the settings
-        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'beforeDeploy', 'permissions'] as $option) {
+        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'beforeDeploy', 'permissions', 'cloudFormation'] as $option) {
             if ($this->$option !== null && $this->$option !== []) {
                 $config[$option] = $this->$option;
             }

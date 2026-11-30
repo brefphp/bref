@@ -52,6 +52,35 @@ class Cloud
     }
 
     /**
+     * The name or ID of a resource of a CloudFormation file (`addCloudFormation()`), e.g. the name of a
+     * DynamoDB table: `Cloud::ref('CacheTable')`. The same as `!Ref` in CloudFormation.
+     */
+    public static function ref(string $resource): array
+    {
+        return ['Ref' => $resource];
+    }
+
+    /**
+     * An attribute of a resource of a CloudFormation file (`addCloudFormation()`), e.g. the ARN of a
+     * DynamoDB table: `Cloud::getAtt('CacheTable', 'Arn')`. The same as `!GetAtt` in CloudFormation.
+     */
+    public static function getAtt(string $resource, string $attribute): array
+    {
+        return ['Fn::GetAtt' => [$resource, $attribute]];
+    }
+
+    /**
+     * A string with CloudFormation variables, e.g. `Cloud::sub('arn:aws:s3:::${Bucket}/*')`. The same as
+     * `!Sub` in CloudFormation.
+     *
+     * @param array<string, mixed> $variables Values of the variables that are not resources or parameters.
+     */
+    public static function sub(string $string, array $variables = []): array
+    {
+        return ['Fn::Sub' => $variables === [] ? $string : [$string, $variables]];
+    }
+
+    /**
      * @internal
      */
     public static function app(Laravel $app): void
