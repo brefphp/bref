@@ -72,6 +72,7 @@ class Laravel
      * @param array{memory?: int, timeout?: int, maxInstances?: int}                                $worker       Settings of the queue workers.
      * @param array{memory?: int, timeout?: int}                                                    $artisan      Settings of the function that runs the scheduler and commands.
      * @param list<array<string, mixed>>                                                            $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
+     * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>}          $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
      */
     public function __construct(
         public string $name,
@@ -88,6 +89,7 @@ class Laravel
         public array $worker = [],
         public array $artisan = [],
         public array $permissions = [],
+        public array $vpc = [],
     ) {
         // Ensures the root path is never empty
         if (empty($this->rootPath)) {
@@ -213,7 +215,7 @@ class Laravel
             'healthChecks' => class_exists(BrefHealthCheckServiceProvider::class),
         ];
         // Bref Cloud has the defaults, and validates the settings
-        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation'] as $option) {
+        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation', 'vpc'] as $option) {
             if ($this->$option !== null && $this->$option !== []) {
                 $config[$option] = $this->$option;
             }
