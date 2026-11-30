@@ -41,7 +41,7 @@ class Laravel
     /** @var array{name: string, migrate: bool}|null */
     private ?array $database = null;
 
-    /** @var array{names: list<string>, certificate: string}|null */
+    /** @var array{names: list<string>, certificate?: string}|null */
     private ?array $domain = null;
 
     /** @var list<string> */
@@ -120,15 +120,18 @@ class Laravel
     }
 
     /**
-     * Serve the application on custom domains, e.g. `->domain('example.com', 'arn:aws:acm:us-east-1:…')`.
-     * Create the certificate in ACM first, and point the domains at the CloudFront domain of the environment.
+     * Serve the application on custom domains, e.g. `->domain(['example.com', 'www.example.com'])`.
+     * Create the certificate in ACM in us-east-1 first, and point the domains at the CloudFront domain of the environment.
      *
-     * @param string|list<string> $names       Domain names, e.g. `['example.com', 'www.example.com']`. The first one is the URL of the application.
-     * @param string              $certificate The ARN of an ACM certificate in us-east-1 that covers every domain, in the AWS account of the environment.
+     * @param string|list<string> $names       Domain names. The first one is the URL of the application.
+     * @param string|null         $certificate The ARN of the ACM certificate. By default, Bref Cloud uses the validated certificate of us-east-1 that covers every domain.
      */
-    public function domain(string|array $names, string $certificate): self
+    public function domain(string|array $names, ?string $certificate = null): self
     {
-        $this->domain = ['names' => (array) $names, 'certificate' => $certificate];
+        $this->domain = ['names' => (array) $names];
+        if ($certificate !== null) {
+            $this->domain['certificate'] = $certificate;
+        }
 
         return $this;
     }
