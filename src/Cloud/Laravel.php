@@ -147,14 +147,14 @@ class Laravel
      * Deploy the resources of a CloudFormation file with the application, e.g. a DynamoDB table.
      * Reference them in `variables` and `allow()` with `Cloud::ref()` and `Cloud::getAtt()`.
      *
-     * @param string $path A YAML or JSON file with `Resources` and `Outputs`, relative to `rootPath`.
+     * @param string $path A YAML or JSON file with `Resources` and `Outputs`: an absolute path, or relative to `rootPath`.
      */
     public function addCloudFormation(string $path): self
     {
-        $file = $this->rootPath . '/' . $path;
+        $file = str_starts_with($path, '/') || preg_match('#^[a-zA-Z]:[\\\\/]#', $path) ? $path : $this->rootPath . '/' . $path;
         $content = is_file($file) ? file_get_contents($file) : false;
         if ($content === false) {
-            throw new RuntimeException("The CloudFormation file `$path` does not exist in `{$this->rootPath}`");
+            throw new RuntimeException("The CloudFormation file `$file` does not exist");
         }
         // Bref Cloud parses it
         $this->cloudFormation[] = ['file' => $path, 'content' => $content];
