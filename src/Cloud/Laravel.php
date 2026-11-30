@@ -50,6 +50,9 @@ class Laravel
     /** @var list<array{file: string, content: string}> */
     private array $cloudFormation = [];
 
+    /** @var list<string|array> */
+    private array $securityGroups = [];
+
     /** @var array<string, string> */
     public array $variables = [
         'APP_DEBUG' => '0',
@@ -153,6 +156,19 @@ class Laravel
     }
 
     /**
+     * Add security groups to the functions, on top of those of `vpc` or of the network of the
+     * database of `useDatabase()`, e.g. to reach an ElastiCache cluster in the same VPC.
+     *
+     * @param string|array ...$securityGroupIds IDs, e.g. `sg-0123456789abcdef0`, or `Cloud::ref()`/`Cloud::getAtt()` for a security group of `addCloudFormation()`.
+     */
+    public function addSecurityGroup(string|array ...$securityGroupIds): self
+    {
+        $this->securityGroups = [...$this->securityGroups, ...array_values($securityGroupIds)];
+
+        return $this;
+    }
+
+    /**
      * Deny actions to the functions, even those allowed elsewhere, e.g. `->deny('s3:DeleteObject')`.
      *
      * @param string|list<string> $actions   IAM actions, e.g. `s3:DeleteObject`.
@@ -215,7 +231,7 @@ class Laravel
             'healthChecks' => class_exists(BrefHealthCheckServiceProvider::class),
         ];
         // Bref Cloud has the defaults, and validates the settings
-        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation', 'vpc'] as $option) {
+        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation', 'vpc', 'securityGroups'] as $option) {
             if ($this->$option !== null && $this->$option !== []) {
                 $config[$option] = $this->$option;
             }
