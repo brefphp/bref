@@ -41,6 +41,9 @@ class Laravel
     /** @var array{name: string, migrate: bool}|null */
     private ?array $database = null;
 
+    /** @var array{names: list<string>, certificate: string}|null */
+    private ?array $domain = null;
+
     /** @var list<string> */
     private array $beforeDeploy = [];
 
@@ -112,6 +115,20 @@ class Laravel
     public function useDatabase(string $name, bool $migrate = true): self
     {
         $this->database = ['name' => $name, 'migrate' => $migrate];
+
+        return $this;
+    }
+
+    /**
+     * Serve the application on custom domains, e.g. `->domain('example.com', 'arn:aws:acm:us-east-1:…')`.
+     * Create the certificate in ACM first, and point the domains at the CloudFront domain of the environment.
+     *
+     * @param string|list<string> $names       Domain names, e.g. `['example.com', 'www.example.com']`. The first one is the URL of the application.
+     * @param string              $certificate The ARN of an ACM certificate in us-east-1 that covers every domain, in the AWS account of the environment.
+     */
+    public function domain(string|array $names, string $certificate): self
+    {
+        $this->domain = ['names' => (array) $names, 'certificate' => $certificate];
 
         return $this;
     }
@@ -193,7 +210,7 @@ class Laravel
             'healthChecks' => class_exists(BrefHealthCheckServiceProvider::class),
         ];
         // Bref Cloud has the defaults, and validates the settings
-        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'beforeDeploy', 'permissions', 'cloudFormation'] as $option) {
+        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation'] as $option) {
             if ($this->$option !== null && $this->$option !== []) {
                 $config[$option] = $this->$option;
             }
