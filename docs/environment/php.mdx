@@ -120,6 +120,8 @@ The following extensions are installed in Bref runtimes, but disabled by default
 
 - **[intl](https://www.php.net/manual/en/book.intl.php)** - Internationalization extension (referred to as Intl) is a wrapper for ICU library, enabling PHP programmers to perform various locale-aware operations.
 - **[APCu](https://www.php.net/manual/en/book.apcu.php)** - APCu is APC stripped of opcode caching.
+- **[gd](https://www.php.net/manual/en/book.image.php)** - Image processing with the GD library, with support for JPEG, PNG, WebP and FreeType fonts.
+- **[gmp](https://www.php.net/manual/en/book.gmp.php)** - GNU Multiple Precision arithmetic.
 - **[Redis](https://github.com/phpredis/phpredis)** - A PHP extension for interfacing with Redis.
 - **[soap](https://www.php.net/manual/en/book.soap.php)** - SOAP client and server for PHP
 
@@ -128,6 +130,8 @@ You can enable these extensions by loading them in `php/conf.d/php.ini` (as ment
 ```ini filename="php/conf.d/php.ini"
 extension=intl
 extension=apcu
+extension=gd
+extension=gmp
 extension=redis
 extension=soap
 ```
@@ -138,9 +142,7 @@ Due to space limitations in AWS Lambda, Bref runtimes cannot include every possi
 
 The most popular extra extensions are:
 
-- **[gd](https://github.com/brefphp/extra-php-extensions/tree/master/layers/gd)** - image processing with the GD library
 - **[imagick](https://github.com/brefphp/extra-php-extensions/tree/master/layers/imagick)** - image manipulation with ImageMagick
-- **[gmp](https://github.com/brefphp/extra-php-extensions/tree/master/layers/gmp)** - GNU Multiple Precision arithmetic
 - **[mongodb](https://github.com/brefphp/extra-php-extensions/tree/master/layers/mongodb)** - MongoDB driver
 - **[sqlsrv](https://github.com/brefphp/extra-php-extensions/tree/master/layers/sqlsrv)** - Microsoft SQL Server driver (pdo_sqlsrv)
 - **[memcached](https://github.com/brefphp/extra-php-extensions/tree/master/layers/memcached)** - Memcached client
@@ -178,8 +180,8 @@ functions:
         handler: public/index.php
         runtime: php-84-fpm
         layers:
-            - ${bref-extra:gd-php-84}
             - ${bref-extra:imagick-php-84}
+            - ${bref-extra:mongodb-php-84}
 ```
 
 Use these `${bref-extra:…}` variables rather than copying layer ARNs: the ARNs follow updates of the `bref/extra-php-extensions` package.
@@ -190,7 +192,7 @@ Layers also count toward the [250MB size limit](/docs/deploy#reducing-package-si
 
 #### Using extra extensions with Docker
 
-If you [deploy using container images](../deploy/docker.mdx), each extra extension is also available as a Docker image (`bref/extra-gd-php-84`, `bref/extra-imagick-php-84`, etc.) that you can copy into your own image. [Read the "Extra PHP extensions" section of the Docker guide](../deploy/docker.mdx#extra-php-extensions).
+If you [deploy using container images](../deploy/docker.mdx), each extra extension is also available as a Docker image (`bref/extra-imagick-php-84`, `bref/extra-mongodb-php-84`, etc.) that you can copy into your own image. [Read the "Extra PHP extensions" section of the Docker guide](../deploy/docker.mdx#extra-php-extensions).
 
 ### Custom extensions
 

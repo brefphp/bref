@@ -62,8 +62,8 @@ Bref's PHP extensions are now installed in `/usr/local/lib/php/extensions` inste
 If you enable a Bref extension with its full path, use its name instead:
 
 ```diff filename="php/conf.d/php.ini"
--extension=/opt/bref/extensions/gd.so
-+extension=gd
+-extension=/opt/bref/extensions/intl.so
++extension=intl
 ```
 
 Extensions that you add yourself in `/opt/bref/extensions` (via an AWS Lambda layer or in your container image) are no longer found by their name: load them with their full path.
@@ -71,6 +71,27 @@ Extensions that you add yourself in `/opt/bref/extensions` (via an AWS Lambda la
 ```diff filename="ext.ini"
 -extension=xhprof.so
 +extension=/opt/bref/extensions/xhprof.so
+```
+
+## GD and GMP are included
+
+The `gd` and `gmp` extensions are now installed in Bref runtimes, disabled by default. If you used the [extra extensions](../environment/php.mdx#extra-extensions) layers or Docker images for these extensions, remove them and enable the extensions in `php/conf.d/php.ini`:
+
+```diff filename="serverless.yml"
+         runtime: php-84-fpm
+-        layers:
+-            - ${bref-extra:gd-php-84}
+-            - ${bref-extra:gmp-php-84}
+```
+
+```diff filename="Dockerfile"
+-COPY --from=bref/extra-gd-php-84:3 /opt /opt
+-COPY --from=bref/extra-gmp-php-84:3 /opt /opt
+```
+
+```ini filename="php/conf.d/php.ini"
+extension=gd
+extension=gmp
 ```
 
 ## Location of the SSL certificates
