@@ -64,12 +64,12 @@ The `ENV BREF_RUNTIME=fpm` lets us specify which [runtime](../runtimes.mdx) to u
 
 ### Extra PHP extensions
 
-You can enable additional PHP extensions (for example `gd`, `imagick`, `mongodb` or `sqlsrv`) by pulling them from [Bref Extra Extensions](https://github.com/brefphp/extra-php-extensions). [See the list of extra extensions](../environment/php.mdx#extra-extensions).
+You can enable additional PHP extensions (for example `imagick`, `mongodb` or `sqlsrv`) by pulling them from [Bref Extra Extensions](https://github.com/brefphp/extra-php-extensions). [See the list of extra extensions](../environment/php.mdx#extra-extensions).
 
 ```dockerfile filename="Dockerfile" {3-4}
 FROM bref/php-84:3
 
-COPY --from=bref/extra-gmp-php-84:3 /opt /opt
+COPY --from=bref/extra-imagick-php-84:3 /opt /opt
 
 COPY . /var/task
 
