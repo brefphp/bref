@@ -67,6 +67,8 @@ Next, configure the Packagist.com **token** (provided with the license you purch
 
 ### 2. Install the package
 
+The package requires PHP 8.2 or greater, Bref 3 or greater, and Laravel 11 or greater or Symfony 6.4 or greater.
+
 You can now install the package via Composer:
 
 ```bash
@@ -162,6 +164,8 @@ The package automatically traces all requests to your application.
 
 Eloquent queries are automatically traced and the SQL queries are added to metadata.
 
+Opening the database connection is traced in its own `Connect <connection>` segment: the first query of a request does not include the connection time. Reconnections are traced on Laravel 12.43 and greater.
+
 ![](./laravel-sql.png)
 
 #### Jobs
@@ -242,6 +246,12 @@ class AmazonSqsTransportFactory implements TransportFactoryInterface
     }
 }
 ```
+
+### Work after the response
+
+Code that runs after the response is sent is traced in an "After response" segment of the same trace: Laravel's `defer()` callbacks, terminable middleware and jobs dispatched after the response, Symfony's `kernel.terminate` listeners. The duration of the request segment is the response time, so the latency of each route does not include that work.
+
+The "After response" segment only appears if that work traced something (a database query, an HTTP call, a job…). With Laravel, it requires Laravel 11.18 or greater.
 
 ### Cold starts tracing
 
@@ -377,14 +387,14 @@ All calls will be traced and appear in the trace. However, only the first 10 req
 
 ### Tracing Guzzle calls
 
-Trace Guzzle calls with the `GuzzleTracer::trace()` middleware:
+Trace Guzzle calls with the `GuzzleTracer::create()` middleware:
 
 ```php
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Client;
 
-$stack = new HandlerStack();
-$stack->push(\Bref\Apm\XRay\Guzzle\GuzzleTracer::trace());
+$stack = HandlerStack::create();
+$stack->push(\Bref\Apm\XRay\Guzzle\GuzzleTracer::create());
 
 $client = new Client(['handler' => $stack]);
 ```
