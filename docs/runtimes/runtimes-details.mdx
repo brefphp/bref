@@ -94,7 +94,7 @@ You can set these variables to change how Bref behaves:
 
 - **`BREF_LOOP_MAX`**: the number of invocations a PHP process handles before restarting (default: 1). See [keeping the PHP process alive](/docs/environment/performances.mdx#bref-for-event-driven-functions).
 - **`BREF_AUTOLOAD_PATH`**: the path to Composer's `autoload.php` if the `vendor` directory is not at the root of the project (see [Custom vendor path](/docs/environment/php.mdx#custom-vendor-path)).
-- **`BREF_BINARY_RESPONSES`**: set to `1` to return binary HTTP responses (see [Binary requests and responses](/docs/use-cases/http/binary-requests-responses.mdx)).
+- **`BREF_BINARY_RESPONSES`**: set to `1` to encode every HTTP response in base64. Binary responses no longer need it, see [Binary requests and responses](/docs/use-cases/http/binary-requests-responses.mdx).
 - **`BREF_PING_DISABLE`**: set to `1` to disable the [telemetry ping](#telemetry-ping).
 
 ## Telemetry ping

@@ -44,7 +44,7 @@ final class HttpResponse
 
     public function toApiGatewayFormat(bool $multiHeaders = false, ?string $awsRequestId = null): array
     {
-        $base64Encoding = (bool) getenv('BREF_BINARY_RESPONSES');
+        $base64Encoding = $this->isBase64Encoded();
 
         $headers = [];
         foreach ($this->headers as $name => $values) {
@@ -83,7 +83,7 @@ final class HttpResponse
      */
     public function toApiGatewayFormatV2(?string $awsRequestId = null): array
     {
-        $base64Encoding = (bool) getenv('BREF_BINARY_RESPONSES');
+        $base64Encoding = $this->isBase64Encoded();
         ['cookies' => $cookies, 'statusCode' => $statusCode, 'headers' => $headers] = $this->toApiGatewayFormatV2WithoutBody($awsRequestId);
 
         return [
@@ -136,6 +136,20 @@ final class HttpResponse
             'statusCode' => $this->statusCode,
             'headers' => $headers,
         ];
+    }
+
+    /**
+     * JSON only holds UTF-8: other bodies (images, PDF, Latin-1 text…) are encoded in base64, which
+     * API Gateway, Function URLs and ALB decode. Bodies with NUL bytes too: ALB truncates them.
+     */
+    private function isBase64Encoded(): bool
+    {
+        if (getenv('BREF_BINARY_RESPONSES')) {
+            return true;
+        }
+        $body = $this->bodyAsString();
+
+        return ! preg_match('//u', $body) || str_contains($body, "\0");
     }
 
     private function bodyAsString(): string
