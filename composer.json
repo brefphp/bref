@@ -21,7 +21,6 @@
     "require": {
         "php": ">=8.3",
         "ext-curl": "*",
-        "ext-mbstring": "*",
         "crwlr/query-string": "^1.0.3",
         "hollodotme/fast-cgi-client": "^4.0",
         "nyholm/psr7": "^1.4.1",
