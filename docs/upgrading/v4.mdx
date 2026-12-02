@@ -73,26 +73,42 @@ Extensions that you add yourself in `/opt/bref/extensions` (via an AWS Lambda la
 +extension=/opt/bref/extensions/xhprof.so
 ```
 
-## GD and GMP are included
+## GD, GMP, Imagick and ds are included
 
-The `gd` and `gmp` extensions are now installed in Bref runtimes, disabled by default. If you used the [extra extensions](../environment/php.mdx#extra-extensions) layers or Docker images for these extensions, remove them and enable the extensions in `php/conf.d/php.ini`:
+The `gd`, `gmp`, `imagick` and `ds` extensions are now installed in Bref runtimes, disabled by default. If you used the [extra extensions](../environment/php.mdx#extra-extensions) layers or Docker images for these extensions, remove them and enable the extensions in `php/conf.d/php.ini`:
 
 ```diff filename="serverless.yml"
          runtime: php-84-fpm
 -        layers:
 -            - ${bref-extra:gd-php-84}
 -            - ${bref-extra:gmp-php-84}
+-            - ${bref-extra:imagick-php-84}
+-            - ${bref-extra:ds-php-84}
 ```
 
 ```diff filename="Dockerfile"
 -COPY --from=bref/extra-gd-php-84:3 /opt /opt
 -COPY --from=bref/extra-gmp-php-84:3 /opt /opt
+-COPY --from=bref/extra-imagick-php-84:3 /opt /opt
+-COPY --from=bref/extra-ds-php-84:3 /opt /opt
 ```
 
 ```ini filename="php/conf.d/php.ini"
 extension=gd
 extension=gmp
+extension=imagick
+extension=ds1
 ```
+
+Imagick no longer reads PDF files (Ghostscript is not included). If you convert PDF files with Imagick, [deploy with a container image](../deploy/docker.mdx) and install Ghostscript in it:
+
+```dockerfile filename="Dockerfile"
+RUN apt-get update && apt-get install -y --no-install-recommends ghostscript && rm -rf /var/lib/apt/lists/*
+```
+
+`ds1` has the same API as the ds extra extension of Bref v3 (`ds2` has a different API, see [ds](../environment/php.mdx#ds)). `ds1` is available up to PHP 8.5.
+
+`ds1` serializes objects in a new format: Bref v4 reads `Ds\` objects serialized by Bref v3, but Bref v3 cannot read the ones serialized by Bref v4. If Bref v3 and v4 deployments share a cache or a queue (for example while migrating), or if you roll back to Bref v3, clear the `Ds\` objects they contain.
 
 ## Location of the SSL certificates
 
