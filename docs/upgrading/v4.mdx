@@ -168,6 +168,12 @@ Headers with an underscore in their name (e.g. `api_key`) are no longer passed t
 
 If your application reads such a header, rename it with a dash instead (e.g. `api-key`), in the application and in its clients.
 
+## Binary responses without `BREF_BINARY_RESPONSES`
+
+Bref now encodes responses that are not text (images, PDF…) in base64 by itself: `BREF_BINARY_RESPONSES` is no longer needed. Remove it: it also encodes text responses (HTML, JSON…), which limits them to ~4.5 MB instead of 6 MB.
+
+API Gateway v1 REST APIs (`http` events) still need [`binaryMediaTypes`](/docs/use-cases/http/binary-requests-responses.mdx).
+
 ## Work after the response with `fastcgi_finish_request()`
 
 Bref layers no longer disable [`fastcgi_finish_request()`](https://www.php.net/manual/en/function.fastcgi-finish-request.php): the client gets the response when it is called, and the rest of the script runs afterwards. Laravel and Symfony call it, then run their "terminate" work (e.g. Laravel's `defer()`, Symfony's `kernel.terminate` listeners) after the response.

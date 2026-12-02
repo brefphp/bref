@@ -223,6 +223,44 @@ class HttpResponseTest extends TestCase
         $this->assertSame($binary, $this->chunks($response)[1]);
     }
 
+    public function test binary bodies are encoded in base64()
+    {
+        $bodies = [
+            'binary' => random_bytes(256) . "\xff",
+            'Latin-1 text' => "h\xe9llo",
+            'NUL bytes' => "a\0b",
+        ];
+        foreach ($bodies as $name => $body) {
+            $response = new HttpResponse($body, ['content-type' => 'application/octet-stream']);
+
+            foreach ([$response->toApiGatewayFormat(), $response->toApiGatewayFormatV2()] as $format) {
+                $this->assertTrue($format['isBase64Encoded'], $name);
+                $this->assertSame($body, base64_decode($format['body']), $name);
+            }
+        }
+    }
+
+    public function test UTF8 bodies are not encoded in base64()
+    {
+        $format = (new HttpResponse('héllo ✓'))->toApiGatewayFormatV2();
+
+        $this->assertFalse($format['isBase64Encoded']);
+        $this->assertSame('héllo ✓', $format['body']);
+    }
+
+    public function test BREF_BINARY_RESPONSES encodes every body in base64()
+    {
+        putenv('BREF_BINARY_RESPONSES=1');
+        try {
+            $format = (new HttpResponse('Hello'))->toApiGatewayFormatV2();
+        } finally {
+            putenv('BREF_BINARY_RESPONSES');
+        }
+
+        $this->assertTrue($format['isBase64Encoded']);
+        $this->assertSame(base64_encode('Hello'), $format['body']);
+    }
+
     public function test streamed format without headers()
     {
         $this->assertStringStartsWith(

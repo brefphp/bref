@@ -9,18 +9,9 @@ AWS Lambda is only used for executing code. Serving assets via PHP does not make
 
 In some cases however, you want to serve images (or other assets) via PHP. One example would be if you served generated images or PDFs via PHP.
 
-To return binary responses like images, PDF, binary files…, set the `BREF_BINARY_RESPONSES` environment variable:
+Bref returns binary responses (images, PDF, files…) as is: when a response body is not text (UTF-8), Bref encodes it in base64, which API Gateway, Function URLs and ALBs decode. There is nothing to configure.
 
-```yml filename="serverless.yml"
-provider:
-    # ...
-    environment:
-        BREF_BINARY_RESPONSES: '1'
-```
-
-Bref will then encode responses to base64, which is what API Gateway expects for binary responses.
-
-If you use API Gateway v1 REST APIs (`http` events instead of `httpApi`), also set `binaryMediaTypes`, otherwise API Gateway does not support binary requests and responses:
+If you use API Gateway v1 REST APIs (`http` events instead of `httpApi`), set `binaryMediaTypes`, otherwise API Gateway does not decode binary requests and responses (clients receive the base64 text):
 
 ```yml filename="serverless.yml"
 provider:
