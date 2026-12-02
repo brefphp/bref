@@ -149,7 +149,7 @@ final class HttpResponse
         }
         $body = $this->bodyAsString();
 
-        return ! preg_match('//u', $body) || str_contains($body, "\0");
+        return ! mb_check_encoding($body, 'UTF-8') || str_contains($body, "\0");
     }
 
     private function bodyAsString(): string
