@@ -148,8 +148,10 @@ final class HttpResponse
             return true;
         }
         $body = $this->bodyAsString();
+        // mbstring is 3 times faster, PCRE is the fallback for machines without it (e.g. local development)
+        $isUtf8 = function_exists('mb_check_encoding') ? mb_check_encoding($body, 'UTF-8') : preg_match('//u', $body) === 1;
 
-        return ! mb_check_encoding($body, 'UTF-8') || str_contains($body, "\0");
+        return ! $isUtf8 || str_contains($body, "\0");
     }
 
     private function bodyAsString(): string
