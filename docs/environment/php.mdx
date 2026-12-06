@@ -47,6 +47,18 @@ If you are using Lambda layers, for example to use custom PHP extensions, you ca
 
 Make sure to give a unique name to your `.ini` file to avoid any collision with other layers.
 
+## PHP memory limit
+
+Lambda's [memory size](performances.mdx#cpu-power-and-memory-size) applies to the whole execution environment. PHP's `memory_limit` limits how much memory a single script can allocate. Raising `memory_limit` does not give the Lambda function more memory.
+
+For example, to cap a script at 384 MB in a 512 MB function, add this file to your project:
+
+```ini filename="php/conf.d/memory.ini"
+memory_limit=384M
+```
+
+Leave room for memory outside the script, such as PHP-FPM and extensions. If the whole environment runs out of memory first, Lambda can stop the invocation before PHP reports an `Allowed memory size` error.
+
 ## OPcache
 
 OPcache is enabled by default. PHP checks whether each PHP file has changed before using its cached version (`opcache.validate_timestamps`). The code of a Lambda function does not change once deployed, so you can disable that check in your `php/conf.d/php.ini` to save a little time on each request:
