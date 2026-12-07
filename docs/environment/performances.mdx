@@ -27,6 +27,14 @@ functions:
         memorySize: 512 # set to 512M instead of 1024M (the default)
 ```
 
+Bref sets PHP's `memory_limit` to `10240M` by default, so the function's `memorySize` is normally the effective limit. When the function exhausts that memory, Lambda stops the process without a PHP error.
+
+To get an `Allowed memory size exhausted` error that your application's error handler can report, set `memory_limit` below `memorySize`. For the 512 MB function above:
+
+```ini filename="php/conf.d/php.ini"
+memory_limit=384M
+```
+
 In the benchmark below, we run [PHP's official `bench.php` script](https://github.com/php/php-src/blob/master/Zend/bench.php). This script is CPU-intensive.
 
 |                  |  128M | 512M | 1024M | 2048M |
