@@ -39,6 +39,11 @@ class Main
 
         Bref::events()->afterStartup();
 
+        $warmUpPath = getenv('BREF_WARMUP_PATH');
+        if ($warmUpPath) {
+            $phpFpm->warmUp($warmUpPath);
+        }
+
         ColdStartTracker::coldStartFinished();
 
         /** @phpstan-ignore-next-line */

@@ -1224,6 +1224,51 @@ Year,Make,Model
         }
     }
 
+    public function test a warmup request is sent to the application()
+    {
+        @unlink('/tmp/bref-warmup-test.json');
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/warmup.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->fpm->warmUp('/login?foo=bar');
+
+        self::assertMatchesRegularExpression('#^Bref warm-up GET /login\?foo=bar: 201 in \d+ ms\n$#', ob_get_contents());
+        self::assertSame([
+            'REQUEST_METHOD' => 'GET',
+            'REQUEST_URI' => '/login?foo=bar',
+            'QUERY_STRING' => 'foo=bar',
+            'HTTP_X_BREF_WARMUP' => '1',
+            'HTTPS' => 'on',
+        ], json_decode(file_get_contents('/tmp/bref-warmup-test.json'), true));
+    }
+
+    public function test a warmup request that times out restarts PHP_FPM()
+    {
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/timeout.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->fpm->warmUp('/?timeout=10', 500);
+
+        self::assertStringStartsWith('Bref warm-up GET /?timeout=10 failed after ', ob_get_contents());
+        // PHP-FPM answers the next request
+        $statusCode = $this->handle([
+            'version' => '1.0',
+            'httpMethod' => 'GET',
+            'queryStringParameters' => ['timeout' => 0],
+        ], new Context('abc', (int) (microtime(true) * 1000) + 5000, 'abc', 'abc'))['statusCode'];
+        self::assertEquals(200, $statusCode);
+    }
+
+    public function test a warmup path must start with a slash()
+    {
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/request.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->fpm->warmUp('login');
+
+        self::assertSame("Bref warm-up: the path must start with `/`, got `login`\n", ob_get_contents());
+    }
+
     /**
      * See https://github.com/brefphp/bref/issues/862
      */

@@ -43,6 +43,11 @@ final class FpmHandler extends HttpHandler
      */
     private const SIGTERM = 15;
 
+    /**
+     * The header of the warm-up request, see warmUp().
+     */
+    public const WARMUP_HEADER = 'x-bref-warmup';
+
     private ?Client $client = null;
     private UnixDomainSocket $connection;
     private string $handler;
@@ -134,6 +139,57 @@ final class FpmHandler extends HttpHandler
     public function __destruct()
     {
         $this->stop();
+    }
+
+    /**
+     * Send a GET request for `$path` to the application and discard its response.
+     *
+     * Runs during the cold start: the init phase of a Lambda function has a full CPU, the first invocation
+     * does not. The request compiles the files that the application loads to answer it, so that the first
+     * invocation does not. It has the header `X-Bref-Warmup: 1`.
+     *
+     * Never fails: an error or a timeout is logged, and PHP-FPM is restarted if it is still busy.
+     */
+    public function warmUp(string $path, int $timeoutMs = 2000): void
+    {
+        if (! str_starts_with($path, '/')) {
+            echo "Bref warm-up: the path must start with `/`, got `$path`\n";
+            return;
+        }
+
+        $start = hrtime(true);
+        $event = new HttpRequestEvent([
+            'version' => '2.0',
+            'rawPath' => (string) parse_url($path, PHP_URL_PATH),
+            'rawQueryString' => (string) parse_url($path, PHP_URL_QUERY),
+            'headers' => [
+                'host' => 'localhost',
+                'x-forwarded-proto' => 'https',
+                'user-agent' => 'Bref warm-up',
+                self::WARMUP_HEADER => '1',
+            ],
+            'requestContext' => [
+                'domainName' => 'localhost',
+                'http' => ['method' => 'GET', 'path' => (string) parse_url($path, PHP_URL_PATH), 'protocol' => 'HTTP/1.1', 'sourceIp' => '127.0.0.1'],
+                'requestId' => 'bref-warmup',
+            ],
+            'isBase64Encoded' => false,
+        ]);
+        $context = new Context('bref-warmup', (int) (microtime(true) * 1000) + $timeoutMs, '', '');
+
+        try {
+            $request = $this->eventToFastCgiRequest($event, $context);
+            $socketId = $this->client->sendAsyncRequest($this->connection, $request);
+            $status = $this->client->readResponse($socketId, $timeoutMs)->getStatusCode();
+        } catch (Throwable $e) {
+            printf("Bref warm-up GET %s failed after %d ms, Bref will restart PHP-FPM: %s %s\n", $path, (int) ((hrtime(true) - $start) / 1e6), get_class($e), $e->getMessage());
+            // The script may still be running in the only worker of PHP-FPM
+            $this->stop();
+            $this->start();
+            return;
+        }
+
+        printf("Bref warm-up GET %s: %d in %d ms\n", $path, $status, (int) ((hrtime(true) - $start) / 1e6));
     }
 
     /**
