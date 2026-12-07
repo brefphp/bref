@@ -43,11 +43,6 @@ final class FpmHandler extends HttpHandler
      */
     private const SIGTERM = 15;
 
-    /**
-     * The header of the warm-up request, see warmUp().
-     */
-    public const WARMUP_HEADER = 'x-bref-warmup';
-
     private ?Client $client = null;
     private UnixDomainSocket $connection;
     private string $handler;
@@ -175,7 +170,7 @@ final class FpmHandler extends HttpHandler
                 'host' => $host,
                 'x-forwarded-proto' => $scheme,
                 'user-agent' => 'Bref warm-up',
-                self::WARMUP_HEADER => '1',
+                'x-bref-warmup' => '1',
             ],
             'requestContext' => [
                 'domainName' => $host,
@@ -189,16 +184,13 @@ final class FpmHandler extends HttpHandler
         try {
             $request = $this->eventToFastCgiRequest($event, $context);
             $socketId = $this->client->sendAsyncRequest($this->connection, $request);
-            $status = $this->client->readResponse($socketId, $timeoutMs)->getStatusCode();
+            $this->client->readResponse($socketId, $timeoutMs);
         } catch (Throwable $e) {
             printf("Bref warm-up GET %s failed after %d ms, Bref will restart PHP-FPM: %s %s\n", $uri, (int) ((hrtime(true) - $start) / 1e6), get_class($e), $e->getMessage());
             // The script may still be running in the only worker of PHP-FPM
             $this->stop();
             $this->start();
-            return;
         }
-
-        printf("Bref warm-up GET %s: %d in %d ms\n", $uri, $status, (int) ((hrtime(true) - $start) / 1e6));
     }
 
     /**

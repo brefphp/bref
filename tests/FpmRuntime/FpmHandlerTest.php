@@ -1232,7 +1232,6 @@ Year,Make,Model
 
         $this->fpm->warmUp('/login?foo=bar');
 
-        self::assertMatchesRegularExpression('#^Bref warm-up GET /login\?foo=bar: 201 in \d+ ms\n$#', ob_get_contents());
         self::assertSame([
             'REQUEST_METHOD' => 'GET',
             'REQUEST_URI' => '/login?foo=bar',
@@ -1251,7 +1250,6 @@ Year,Make,Model
 
         $this->fpm->warmUp('https://app.example.com/login');
 
-        self::assertMatchesRegularExpression('#^Bref warm-up GET https://app\\.example\\.com/login: 201 in \\d+ ms\\n$#', ob_get_contents());
         $request = json_decode(file_get_contents('/tmp/bref-warmup-test.json'), true);
         self::assertSame('/login', $request['REQUEST_URI']);
         self::assertSame('app.example.com', $request['HTTP_HOST']);
