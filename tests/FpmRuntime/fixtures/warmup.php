@@ -7,6 +7,7 @@ file_put_contents('/tmp/bref-warmup-test.json', json_encode([
     'QUERY_STRING' => $_SERVER['QUERY_STRING'],
     'HTTP_X_BREF_WARMUP' => $_SERVER['HTTP_X_BREF_WARMUP'] ?? null,
     'HTTPS' => $_SERVER['HTTPS'] ?? null,
+    'HTTP_HOST' => $_SERVER['HTTP_HOST'] ?? null,
 ]));
 
 http_response_code(201);

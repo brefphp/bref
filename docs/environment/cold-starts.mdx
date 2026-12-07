@@ -72,7 +72,7 @@ Read more about this [in the serverless.yml documentation](serverless-yml.mdx#ex
 
 ## Loading a page during the cold start
 
-With PHP-FPM, Bref can request a page of your application while the Lambda instance initializes, before the first request. The PHP files that this page needs are then already compiled when the first request arrives, which makes it faster. Set the path of the page in `BREF_WARMUP_PATH`:
+With PHP-FPM, Bref can request a page of your application while the Lambda instance initializes, before the first request. The PHP files that this page needs are then already compiled when the first request arrives, which makes it faster. Set the URI of the page in `BREF_WARMUP_URI`:
 
 ```yml filename="serverless.yml"
 functions:
@@ -80,7 +80,7 @@ functions:
         handler: public/index.php
         runtime: php-85-fpm
         environment:
-            BREF_WARMUP_PATH: /login
+            BREF_WARMUP_URI: /login
 ```
 
-Pick a public page that is typical of your application (e.g. the login page or the home page) and that has no side effect: it runs at every cold start, its response is discarded. The request has the `X-Bref-Warmup: 1` header. A page that takes more than 2 seconds is interrupted.
+Pick a public page that is typical of your application (e.g. the login page or the home page) and that has no side effect: it runs at every cold start, its response is discarded. The request has the `X-Bref-Warmup: 1` header and the `localhost` domain: if your application depends on the domain (e.g. multi-tenant applications), set a full URI instead, like `https://example.com/login` (no request is sent to that domain). A page that takes more than 2 seconds is interrupted.

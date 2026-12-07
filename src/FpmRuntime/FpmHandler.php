@@ -142,35 +142,44 @@ final class FpmHandler extends HttpHandler
     }
 
     /**
-     * Send a GET request for `$path` to the application and discard its response.
+     * Send a GET request for `$uri` to the application and discard its response.
      *
      * Runs during the cold start: the init phase of a Lambda function has a full CPU, the first invocation
      * does not. The request compiles the files that the application loads to answer it, so that the first
      * invocation does not. It has the header `X-Bref-Warmup: 1`.
      *
+     * `$uri` is a path (`/login?foo=bar`, the request has the host `localhost`) or an absolute URI
+     * (`https://example.com/login`), for applications that depend on the domain.
+     *
      * Never fails: an error or a timeout is logged, and PHP-FPM is restarted if it is still busy.
      */
-    public function warmUp(string $path, int $timeoutMs = 2000): void
+    public function warmUp(string $uri, int $timeoutMs = 2000): void
     {
-        if (! str_starts_with($path, '/')) {
-            echo "Bref warm-up: the path must start with `/`, got `$path`\n";
+        $parts = parse_url($uri);
+        $isPath = str_starts_with($uri, '/') && ! str_starts_with($uri, '//');
+        $isAbsolute = isset($parts['scheme'], $parts['host']) && in_array(strtolower($parts['scheme']), ['http', 'https'], true);
+        if ($parts === false || (! $isPath && ! $isAbsolute)) {
+            echo "Bref warm-up: the URI must be a path starting with `/` or an absolute http(s) URI, got `$uri`\n";
             return;
         }
+        $host = $isAbsolute ? $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') : 'localhost';
+        $scheme = $isAbsolute ? strtolower($parts['scheme']) : 'https';
+        $path = $parts['path'] ?? '/';
 
         $start = hrtime(true);
         $event = new HttpRequestEvent([
             'version' => '2.0',
-            'rawPath' => (string) parse_url($path, PHP_URL_PATH),
-            'rawQueryString' => (string) parse_url($path, PHP_URL_QUERY),
+            'rawPath' => $path,
+            'rawQueryString' => $parts['query'] ?? '',
             'headers' => [
-                'host' => 'localhost',
-                'x-forwarded-proto' => 'https',
+                'host' => $host,
+                'x-forwarded-proto' => $scheme,
                 'user-agent' => 'Bref warm-up',
                 self::WARMUP_HEADER => '1',
             ],
             'requestContext' => [
-                'domainName' => 'localhost',
-                'http' => ['method' => 'GET', 'path' => (string) parse_url($path, PHP_URL_PATH), 'protocol' => 'HTTP/1.1', 'sourceIp' => '127.0.0.1'],
+                'domainName' => $host,
+                'http' => ['method' => 'GET', 'path' => $path, 'protocol' => 'HTTP/1.1', 'sourceIp' => '127.0.0.1'],
                 'requestId' => 'bref-warmup',
             ],
             'isBase64Encoded' => false,
@@ -182,14 +191,14 @@ final class FpmHandler extends HttpHandler
             $socketId = $this->client->sendAsyncRequest($this->connection, $request);
             $status = $this->client->readResponse($socketId, $timeoutMs)->getStatusCode();
         } catch (Throwable $e) {
-            printf("Bref warm-up GET %s failed after %d ms, Bref will restart PHP-FPM: %s %s\n", $path, (int) ((hrtime(true) - $start) / 1e6), get_class($e), $e->getMessage());
+            printf("Bref warm-up GET %s failed after %d ms, Bref will restart PHP-FPM: %s %s\n", $uri, (int) ((hrtime(true) - $start) / 1e6), get_class($e), $e->getMessage());
             // The script may still be running in the only worker of PHP-FPM
             $this->stop();
             $this->start();
             return;
         }
 
-        printf("Bref warm-up GET %s: %d in %d ms\n", $path, $status, (int) ((hrtime(true) - $start) / 1e6));
+        printf("Bref warm-up GET %s: %d in %d ms\n", $uri, $status, (int) ((hrtime(true) - $start) / 1e6));
     }
 
     /**
