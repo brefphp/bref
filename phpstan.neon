@@ -7,3 +7,10 @@ parameters:
     - %rootDir%/../../../tests/Sam/Php/*
     - %rootDir%/../../../tests/Sam/PhpFpm/*
     - %rootDir%/../../../tests/FpmRuntime/Functional/fpm/*
+  ignoreErrors:
+    # False positive since PHPStan 2.4.0: it assumes `handleSqs()` cannot write the private `$failedRecords`,
+    # but subclasses write it through `markAsFailed()`.
+    - identifier: identical.alwaysTrue
+      path: src/Event/Sqs/SqsHandler.php
+    - identifier: deadCode.unreachable
+      path: src/Event/Sqs/SqsHandler.php
