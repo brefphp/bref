@@ -1,4 +1,5 @@
 export default {
+    '09-december-2026': 'December 2026: Bref v4 beta, response streaming, and the experiments that didn\'t make it',
     '08-aws-lambda-customer-managed-runtimes': 'AWS Lambda customer-managed runtimes and the Bref v4 roadmap',
     '07-november-2026': 'November 2026: Aurora DSQL, cheaper networks, and emails with SES',
     '06-php-security-release-october-2026': 'PHP security release of October 2026',
