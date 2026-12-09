@@ -87,4 +87,4 @@ functions:
             BREF_WARMUP_URI: /login
 ```
 
-Pick a public page that is typical of your application (e.g. the login page or the home page) and that has no side effect: it runs at every cold start, its response is discarded. The request has the `X-Bref-Warmup: 1` header and the `localhost` domain: if your application depends on the domain (e.g. multi-tenant applications), set a full URI instead, like `https://example.com/login` (no request is sent to that domain). A page that takes more than 2 seconds is interrupted.
+Pick a public page that is typical of your application (e.g. the login page or the home page) and that has no side effect: it runs at every cold start, its response is discarded. The request has the `X-Bref-Warmup: 1` header (Bref removes it from the requests of clients, so the application can rely on it) and the `localhost` domain: if your application depends on the domain (e.g. multi-tenant applications), set a full URI instead, like `https://example.com/login` (no request is sent to that domain). A page that takes more than 2 seconds is interrupted.

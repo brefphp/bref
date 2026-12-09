@@ -1242,6 +1242,24 @@ Year,Make,Model
         ], json_decode(file_get_contents('/tmp/bref-warmup-test.json'), true));
     }
 
+    public function test clients cannot send the warmup header()
+    {
+        @unlink('/tmp/bref-warmup-test.json');
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/warmup.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->handle([
+            'version' => '1.0',
+            'httpMethod' => 'GET',
+            'path' => '/login',
+            'headers' => ['X-Bref-Warmup' => '1'],
+        ], $this->fakeContext);
+
+        $request = json_decode(file_get_contents('/tmp/bref-warmup-test.json'), true);
+        self::assertSame('/login', $request['REQUEST_URI']);
+        self::assertNull($request['HTTP_X_BREF_WARMUP']);
+    }
+
     public function test a warmup request can target a domain()
     {
         @unlink('/tmp/bref-warmup-test.json');

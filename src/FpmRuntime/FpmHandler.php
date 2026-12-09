@@ -141,7 +141,7 @@ final class FpmHandler extends HttpHandler
      *
      * Runs during the cold start: the init phase of a Lambda function has a full CPU, the first invocation
      * does not. The request compiles the files that the application loads to answer it, so that the first
-     * invocation does not. It has the header `X-Bref-Warmup: 1`.
+     * invocation does not. It has the header `X-Bref-Warmup: 1`, which is removed from the requests of clients.
      *
      * `$uri` is a path (`/login?foo=bar`, the request has the host `localhost`) or an absolute URI
      * (`https://example.com/login`), for applications that depend on the domain.
@@ -170,7 +170,6 @@ final class FpmHandler extends HttpHandler
                 'host' => $host,
                 'x-forwarded-proto' => $scheme,
                 'user-agent' => 'Bref warm-up',
-                'x-bref-warmup' => '1',
             ],
             'requestContext' => [
                 'domainName' => $host,
@@ -183,6 +182,7 @@ final class FpmHandler extends HttpHandler
 
         try {
             $request = $this->eventToFastCgiRequest($event, $context);
+            $request->setCustomVar('HTTP_X_BREF_WARMUP', '1');
             $socketId = $this->client->sendAsyncRequest($this->connection, $request);
             $this->client->readResponse($socketId, $timeoutMs);
         } catch (Throwable $e) {
@@ -444,6 +444,10 @@ final class FpmHandler extends HttpHandler
             $request->setContentType($contentType);
         }
         foreach ($event->getHeaders() as $header => $values) {
+            // Only set on the warm-up request: a client cannot pass its requests off as the warm-up
+            if ($header === 'x-bref-warmup') {
+                continue;
+            }
             foreach ($values as $value) {
                 $key = 'HTTP_' . strtoupper(str_replace('-', '_', (string) $header));
                 $request->setCustomVar($key, $value);
