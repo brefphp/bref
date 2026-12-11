@@ -4,10 +4,14 @@ namespace Bref\Test\Event\Http;
 
 use Bref\Context\Context;
 use Bref\Event\Http\HttpRequestEvent;
+use Bref\Event\Http\HttpResponseWriter;
 use Bref\Event\Http\Psr7Bridge;
+use Bref\Runtime\InMemoryResponseStream;
 use GuzzleHttp\Psr7\PumpStream;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\Uri;
+// phpcs:ignore SlevomatCodingStandard.Namespaces.UnusedUses.UnusedUse -- the coding standard does not read attributes yet
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 
@@ -49,9 +53,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertArrayNotHasKey('HTTPS', $http->getServerParams());
     }
 
-    /**
-     * @dataProvider provideUrisRejectedByParseUrl
-     */
+    #[DataProvider('provideUrisRejectedByParseUrl')]
     public function test URIs that parse_url rejects are supported(string $path, string $queryString)
     {
         $event = new HttpRequestEvent([
@@ -90,9 +92,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame('', $serverParams['PHP_AUTH_PW']);
     }
 
-    /**
-     * @dataProvider provideMalformedMultipartBodies
-     */
+    #[DataProvider('provideMalformedMultipartBodies')]
     public function test malformed multipart bodies are ignored like PHP does(string $contentType, string $body)
     {
         $event = new HttpRequestEvent([
@@ -306,10 +306,8 @@ class Psr7BridgeTest extends CommonHttpTest
         $response = Psr7Bridge::convertResponse(new Response(200, [], $stream));
         $this->assertSame(0, $reads, 'Nothing is read before the response is sent');
 
-        $chunks = [];
-        $response->toStreamedResponse()->writeTo(function (string $chunk) use (&$chunks) {
-            $chunks[] = $chunk;
-        });
-        $this->assertSame('chunk 1chunk 2', implode('', array_slice($chunks, 1)));
+        $lambdaResponse = new InMemoryResponseStream;
+        $response->sendTo(new HttpResponseWriter($lambdaResponse, null, streamed: true));
+        $this->assertSame('chunk 1chunk 2', implode('', array_slice($lambdaResponse->chunks, 1)));
     }
 }

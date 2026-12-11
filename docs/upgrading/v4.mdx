@@ -26,6 +26,35 @@ Then run:
 composer update --with-all-dependencies
 ```
 
+## Runtimes instead of layers
+
+Bref v4 no longer uses AWS Lambda layers: `runtime: php-84` (and `php-84-fpm`, `php-84-console`) now deploys the function on Bref's PHP runtime, a [customer-managed Lambda runtime](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-customer-managed.html). The same runtime works on x86 and ARM.
+
+The PHP runtime no longer counts toward Lambda's [250MB size limit](/docs/deploy#reducing-package-size) for code and layers: applications get about 90MB more room.
+
+Deploying them requires [osls](https://github.com/oss-serverless/osls) 4.8 or greater. The Serverless Framework (v3, or v4 by Serverless Inc.) is no longer supported:
+
+```bash
+npm install -g osls@4
+```
+
+PHP 8.2 is no longer supported: the runtimes and the `bref/bref` package require PHP 8.3 or greater. Use `php-83`, `php-84`, `php-85` or `php-86`.
+
+If the credentials used to deploy have restricted permissions, allow the `lambda:AssociateRuntimeAlias` action on `arn:aws:lambda:*:873528684822:runtime/*/alias/4`.
+
+The `${bref:layer.php-84}` variables and the `serverless bref:layers` command no longer exist. If you referenced Bref layers directly, use `runtime: php-84` (or `php-84-fpm`, `php-84-console`) instead: the Bref plugin sets `BREF_RUNTIME`.
+
+```diff filename="serverless.yml"
+ functions:
+     api:
+-        runtime: provided.al2023
+-        layers:
+-            - ${bref:layer.php-84}
+-        environment:
+-            BREF_RUNTIME: fpm
++        runtime: php-84-fpm
+```
+
 ## PHP extensions directory
 
 Bref's PHP extensions are now installed in `/usr/local/lib/php/extensions` instead of `/opt/bref/extensions`.
@@ -33,8 +62,8 @@ Bref's PHP extensions are now installed in `/usr/local/lib/php/extensions` inste
 If you enable a Bref extension with its full path, use its name instead:
 
 ```diff filename="php/conf.d/php.ini"
--extension=/opt/bref/extensions/gd.so
-+extension=gd
+-extension=/opt/bref/extensions/intl.so
++extension=intl
 ```
 
 Extensions that you add yourself in `/opt/bref/extensions` (via an AWS Lambda layer or in your container image) are no longer found by their name: load them with their full path.
@@ -43,6 +72,43 @@ Extensions that you add yourself in `/opt/bref/extensions` (via an AWS Lambda la
 -extension=xhprof.so
 +extension=/opt/bref/extensions/xhprof.so
 ```
+
+## GD, GMP, Imagick and ds are included
+
+The `gd`, `gmp`, `imagick` and `ds` extensions are now installed in Bref runtimes, disabled by default. If you used the [extra extensions](../environment/php.mdx#extra-extensions) layers or Docker images for these extensions, remove them and enable the extensions in `php/conf.d/php.ini`:
+
+```diff filename="serverless.yml"
+         runtime: php-84-fpm
+-        layers:
+-            - ${bref-extra:gd-php-84}
+-            - ${bref-extra:gmp-php-84}
+-            - ${bref-extra:imagick-php-84}
+-            - ${bref-extra:ds-php-84}
+```
+
+```diff filename="Dockerfile"
+-COPY --from=bref/extra-gd-php-84:3 /opt /opt
+-COPY --from=bref/extra-gmp-php-84:3 /opt /opt
+-COPY --from=bref/extra-imagick-php-84:3 /opt /opt
+-COPY --from=bref/extra-ds-php-84:3 /opt /opt
+```
+
+```ini filename="php/conf.d/php.ini"
+extension=gd
+extension=gmp
+extension=imagick
+extension=ds1
+```
+
+Imagick no longer reads PDF files (Ghostscript is not included). If you convert PDF files with Imagick, [deploy with a container image](../deploy/docker.mdx) and install Ghostscript in it:
+
+```dockerfile filename="Dockerfile"
+RUN apt-get update && apt-get install -y --no-install-recommends ghostscript && rm -rf /var/lib/apt/lists/*
+```
+
+`ds1` has the same API as the ds extra extension of Bref v3 (`ds2` has a different API, see [ds](../environment/php.mdx#ds)). `ds1` is available up to PHP 8.5.
+
+`ds1` serializes objects in a new format: Bref v4 reads `Ds\` objects serialized by Bref v3, but Bref v3 cannot read the ones serialized by Bref v4. If Bref v3 and v4 deployments share a cache or a queue (for example while migrating), or if you roll back to Bref v3, clear the `Ds\` objects they contain.
 
 ## Location of the SSL certificates
 
@@ -80,6 +146,19 @@ provider:
 
 If you build with `docker build`, pass `--platform linux/amd64` (or `linux/arm64`).
 
+## PIE instead of PECL in the build images
+
+**If you don't compile PHP extensions in the `bref/build-php-*` images, you can skip this section.**
+
+The `bref/build-php-*` images no longer include `pecl`. Install extensions with [PIE](https://github.com/php/pie), the PHP Foundation's replacement for PECL, using the extension's name on [Packagist](https://packagist.org/extensions):
+
+```diff filename="Dockerfile"
+ FROM bref/build-php-84:4 AS ext
+
+-RUN pecl install excimer
++RUN pie install wikimedia/excimer
+```
+
 ## Failed console commands are no longer retried
 
 When a command invoked asynchronously failed (e.g. a cron), Lambda retried it twice by default. Bref now sets `maximumRetryAttempts: 0` on console functions: Lambda no longer retries failed commands. Failed commands are still counted in the `Errors` metric of the function.
@@ -102,15 +181,36 @@ Headers with an underscore in their name (e.g. `api_key`) are no longer passed t
 
 If your application reads such a header, rename it with a dash instead (e.g. `api-key`), in the application and in its clients.
 
+## Binary responses without `BREF_BINARY_RESPONSES`
+
+Bref now encodes responses that are not text (images, PDF…) in base64 by itself: `BREF_BINARY_RESPONSES` is no longer needed. Remove it: it also encodes text responses (HTML, JSON…), which limits them to ~4.5 MB instead of 6 MB.
+
+API Gateway v1 REST APIs (`http` events) still need [`binaryMediaTypes`](/docs/use-cases/http/binary-requests-responses.mdx).
+
 ## Work after the response with `fastcgi_finish_request()`
 
 Bref layers no longer disable [`fastcgi_finish_request()`](https://www.php.net/manual/en/function.fastcgi-finish-request.php): the client gets the response when it is called, and the rest of the script runs afterwards. Laravel and Symfony call it, then run their "terminate" work (e.g. Laravel's `defer()`, Symfony's `kernel.terminate` listeners) after the response.
 
 There is nothing to change, but that work still counts toward the function's timeout and is billed, and the Lambda instance does not handle other requests until it finishes. Read [Work after the response](/docs/use-cases/http#work-after-the-response).
 
+## Output buffering with PHP-FPM
+
+PHP-FPM now buffers up to 4 KB of output (`output_buffering=4096`), like the `php.ini-production` of a usual PHP-FPM server.
+
+To stream a response from plain PHP code, call `ob_flush()` before `flush()`, else chunks under 4 KB are only sent at the end. To keep the previous behavior, set `output_buffering=0` in [`php/conf.d/`](/docs/environment/php#phpini).
+
 ## Custom HTTP handlers and listeners
 
 These changes only affect code that uses Bref's PHP classes directly:
 
-- `Bref\Event\Http\HttpHandler::handle()` now returns a `Bref\Runtime\LambdaResult` instead of an array. Handlers that implement `handleRequest()` are not affected. Code that calls `handle()` directly (e.g. in tests) can read the response with `json_decode($result->contents(), true)`.
-- `afterInvoke()` in `Bref\Listener\BrefEventSubscriber` receives that `LambdaResult` as `$result` for HTTP events, already sent to Lambda.
+- `handleRequest()` in the classes that extend `Bref\Event\Http\HttpHandler` no longer returns a `Bref\Event\Http\HttpResponse`. It receives a `Bref\Event\Http\HttpResponseWriter` and writes the response. PSR-15 handlers are not affected.
+- `afterInvoke()` in `Bref\Listener\BrefEventSubscriber` receives `null` as `$result` for HTTP events: HTTP handlers write their response, they do not return it.
+
+```diff filename="MyHttpHandler.php"
+- public function handleRequest(HttpRequestEvent $event, Context $context): HttpResponse
++ public function handleRequest(HttpRequestEvent $event, Context $context, HttpResponseWriter $responseWriter): void
+  {
+-     return new HttpResponse('Hello world!', ['Content-Type' => 'text/plain']);
++     $responseWriter->respond('Hello world!', ['Content-Type' => 'text/plain']);
+  }
+```

@@ -1,11 +1,8 @@
 'use strict';
 
-const {listLayers} = require('./plugin/layers');
 const {runConsole} = require('./plugin/run-console');
 const {runLocal} = require('./plugin/local');
 const {warnIfUsingSecretsWithoutTheBrefDependency} = require('./plugin/secrets');
-const fs = require('fs');
-const path = require('path');
 
 const ciEnvironmentVariables = [
     'BUILD_ID', // Jenkins, Cloudbees
@@ -36,13 +33,36 @@ const ciEnvironmentVariables = [
     'BITRISE_IO',
 ];
 
+// Bref runtimes: customer-managed Lambda runtimes published by Bref, one per PHP version (for x86 and ARM)
+const runtimePhpVersions = ['83', '84', '85', '86'];
+const runtimeAlias = '4';
+const runtimeRegions = [
+    'af-south-1',
+    'ap-east-1',
+    'ap-northeast-1',
+    'ap-northeast-2',
+    'ap-northeast-3',
+    'ap-south-1',
+    'ap-southeast-1',
+    'ap-southeast-2',
+    'ap-southeast-3',
+    'ca-central-1',
+    'eu-central-1',
+    'eu-north-1',
+    'eu-south-1',
+    'eu-south-2',
+    'eu-west-1',
+    'eu-west-2',
+    'eu-west-3',
+    'sa-east-1',
+    'us-east-1',
+    'us-east-2',
+    'us-west-1',
+    'us-west-2',
+];
+
 function isCiEnvironment(env) {
     return env.CI !== 'false' && ciEnvironmentVariables.some((name) => Boolean(env[name]));
-}
-
-// Disable `sls` promoting the Serverless Console because it's not compatible with PHP, it's tripping users up
-if (!process.env.SLS_NOTIFICATIONS_MODE) {
-    process.env.SLS_NOTIFICATIONS_MODE = 'upgrades-only';
 }
 
 /**
@@ -60,11 +80,9 @@ class ServerlessPlugin {
     constructor(serverless, options, utils) {
         this.serverless = serverless;
         this.provider = this.serverless.getProvider('aws');
-
-        if (!utils) {
-            throw new serverless.classes.Error('Bref requires Serverless Framework v3, but an older v2 version is running.\nPlease upgrade to Serverless Framework v3.');
-        }
         this.utils = utils;
+
+        this.checkOslsVersion();
 
         // Automatically enable faster deployments (unless a value is already set)
         // https://www.serverless.com/framework/docs/providers/aws/guide/deploying#deployment-method
@@ -72,57 +90,12 @@ class ServerlessPlugin {
             serverless.service.provider.deploymentMethod = 'direct';
         }
 
-        const filename = path.resolve(__dirname, 'layers.json');
-        /** @type {Record<string, Record<string, string>>} */
-        this.layers = JSON.parse(fs.readFileSync(filename).toString());
-
-        this.checkCompatibleRuntime();
-
-        serverless.configSchemaHandler.schema.definitions.awsLambdaRuntime.enum.push(...[
-            'php-82',
-            'php-83',
-            'php-84',
-            'php-85',
-            'php-82-fpm',
-            'php-83-fpm',
-            'php-84-fpm',
-            'php-85-fpm',
-            'php-82-console',
-            'php-83-console',
-            'php-84-console',
-            'php-85-console',
-        ]);
+        serverless.configSchemaHandler.schema.definitions.awsLambdaRuntime.enum.push(
+            ...runtimePhpVersions.flatMap((v) => [`php-${v}`, `php-${v}-fpm`, `php-${v}-console`]),
+        );
         serverless.configSchemaHandler.defineTopLevelProperty('bref', {
             type: 'object',
         });
-
-        // Declare `${bref:xxx}` variables
-        // See https://www.serverless.com/framework/docs/guides/plugins/custom-variables
-        // noinspection JSUnusedGlobalSymbols
-        /** @type {Record<string, import('./plugin/serverless').VariableResolver>} */
-        this.configurationVariablesSources = {
-            bref: {
-                resolve: async ({address, resolveConfigurationProperty, options}) => {
-                    // `address` and `params` reflect values configured with a variable: ${bref(param1, param2):address}
-
-                    // `options` is CLI options
-                    // `resolveConfigurationProperty` allows to access other configuration properties,
-                    // and guarantees to return a fully resolved form (even if property is configured with variables)
-                    /** @type {string} */
-                    // @ts-ignore
-                    const region = options.region || await resolveConfigurationProperty(['provider', 'region']);
-
-                    if (!address.startsWith('layer.')) {
-                        throw new serverless.classes.Error(`Unknown Bref variable \${bref:${address}}, the only supported syntax right now is \${bref:layer.XXX}`);
-                    }
-
-                    const layerName = address.substring('layer.'.length);
-                    return {
-                        value: this.getLayerArn(layerName, region),
-                    }
-                }
-            }
-        };
 
         /** @type {import('./plugin/serverless').CommandsDefinition} */
         this.commands = {
@@ -166,10 +139,6 @@ class ServerlessPlugin {
                     },
                 },
             },
-            'bref:layers': {
-                usage: 'Displays the versions of the Bref layers',
-                lifecycleEvents: ['show'],
-            },
         };
 
         // noinspection JSUnusedGlobalSymbols
@@ -191,7 +160,6 @@ class ServerlessPlugin {
             // Custom commands
             'bref:cli:run': () => runConsole(this.serverless, options, utils.log),
             'bref:local:run': () => runLocal(this.serverless, options),
-            'bref:layers:show': () => listLayers(this.serverless, utils.log),
             'before:logs:logs': () => {
                 utils.log(this.gray('View, tail, and search logs from all functions with https://bref.sh/cloud'));
                 utils.log();
@@ -213,18 +181,9 @@ class ServerlessPlugin {
     }
 
     /**
-     * Process the `php-xx` runtimes to turn them into `provided.al2023` runtimes + Bref layers.
+     * Process the `php-xx` runtimes to turn them into Bref's runtimes (customer-managed Lambda runtimes).
      */
     processPhpRuntimes() {
-        const includeBrefLayers = (existingLayers, phpVersion, isArm) => {
-            let layerName = 'php-' + phpVersion;
-            // Automatically use ARM layers if the function is deployed to an ARM architecture
-            if (isArm) {
-                layerName = 'arm-' + layerName;
-            }
-            existingLayers.unshift(this.getLayerArn(layerName, this.provider.getRegion()));
-            return existingLayers;
-        }
         /**
          * @param {string} runtime
          * @return {string|undefined}
@@ -251,22 +210,8 @@ class ServerlessPlugin {
             const runtimeClass = runtimeStringToRuntimeClass(fullRuntimeString);
             if (! runtimeClass) return;
 
-            // The logic here is a bit custom:
-            // If there are layers on the function, we preserve them
-            let existingLayers = f.layers || []; // make sure it's an array
-            // Else, we merge with the layers defined at the root.
-            // Indeed, SF overrides the layers defined at the root with the ones defined on the function.
-            if (existingLayers.length === 0) {
-                // for some reason it's not always an array
-                existingLayers = Array.from(config.provider.layers || []);
-            }
-
-            f.layers = includeBrefLayers(
-                existingLayers,
-                phpVersion,
-                f.architecture === 'arm64' || (isArmGlobally && !f.architecture),
-            );
-            f.runtime = 'provided.al2023';
+            // The same runtime works on x86 and ARM
+            f.runtime = this.getRuntimeArn(phpVersion, this.provider.getRegion());
             // Add the `BREF_RUNTIME` environment variable
             // to let the function know which runtime it is using
             // (this is used by the Bref runtime)
@@ -279,7 +224,6 @@ class ServerlessPlugin {
         }
 
         const config = this.serverless.service;
-        const isArmGlobally = config.provider.architecture === 'arm64';
 
         // Check functions config
         for (const f of Object.values(config.functions || {})) {
@@ -344,39 +288,38 @@ class ServerlessPlugin {
         }
     }
 
-    checkCompatibleRuntime() {
-        const providedErrorMessage = 'Bref layers are not compatible with the "provided" runtime.\nYou have to use the "provided.al2023" runtime instead in serverless.yml.\nMore details here: https://bref.sh/docs/news/01-bref-1.0.html#amazon-linux-2';
-        const providdeAl2ErrorMessage = 'Bref layers are not compatible with the "provided" runtime.\nYou have to use the "provided.al2023" runtime instead in serverless.yml.\nMore details here: https://bref.sh/docs/news/01-bref-1.0.html#amazon-linux-2';
-        if (this.serverless.service.provider.runtime === 'provided') {
-            throw new this.serverless.classes.Error(providedErrorMessage);
+    /**
+     * Bref v4 deploys functions on customer-managed runtimes, supported by osls since 4.8.
+     * The Serverless Framework (v3, or Serverless Inc's v4) is not supported.
+     */
+    checkOslsVersion() {
+        let isOsls = false;
+        try {
+            // `require.main` is osls' `bin/serverless.js`
+            const main = require.main;
+            isOsls = main !== undefined && main.require('../package.json').name === 'osls';
+        } catch {
+            // Not osls
         }
-        if (this.serverless.service.provider.runtime === 'provided.al2') {
-            throw new this.serverless.classes.Error(providdeAl2ErrorMessage);
-        }
-        for (const [, f] of Object.entries(this.serverless.service.functions || {})) {
-            if (f.runtime === 'provided') {
-                throw new this.serverless.classes.Error(providedErrorMessage);
-            }
-            if (f.runtime === 'provided.al2') {
-                throw new this.serverless.classes.Error(providdeAl2ErrorMessage);
-            }
-        }
+        const [major, minor] = String(this.serverless.version).split('.').map(Number);
+        if (isOsls && (major > 4 || (major === 4 && minor >= 8))) return;
+        const running = isOsls ? `osls ${this.serverless.version}` : `Serverless Framework ${this.serverless.version}`;
+        throw new this.serverless.classes.Error(`Bref v4 requires osls 4.8 or greater (https://github.com/oss-serverless/osls), but ${running} is running.\nInstall it with "npm install -g osls@4".`);
     }
 
     /**
-     * @param {string} layerName
+     * @param {string} phpVersion
      * @param {string} region
      * @returns {string}
      */
-    getLayerArn(layerName, region) {
-        if (! (layerName in this.layers)) {
-            throw new this.serverless.classes.Error(`Unknown Bref layer named "${layerName}".\nIs that a typo? Check out https://bref.sh/docs/runtimes/ to see the correct name of Bref layers.`);
+    getRuntimeArn(phpVersion, region) {
+        if (! runtimePhpVersions.includes(phpVersion)) {
+            throw new this.serverless.classes.Error(`Unknown Bref runtime "php-${phpVersion}".\nBref v4 supports these PHP versions: ${runtimePhpVersions.map((v) => `php-${v}`).join(', ')}.`);
         }
-        if (! (region in this.layers[layerName])) {
-            throw new this.serverless.classes.Error(`There is no Bref layer named "${layerName}" in region "${region}".\nThat region may not be supported yet. Check out https://runtimes.bref.sh to see the list of supported regions.\nOpen an issue to ask for that region to be supported: https://github.com/brefphp/bref/issues`);
+        if (! runtimeRegions.includes(region)) {
+            throw new this.serverless.classes.Error(`Bref runtimes are not available in region "${region}".\nOpen an issue to ask for that region to be supported: https://github.com/brefphp/bref/issues`);
         }
-        const version = this.layers[layerName][region];
-        return `arn:aws:lambda:${region}:873528684822:layer:${layerName}:${version}`;
+        return `arn:aws:lambda:${region}:873528684822:runtime/php-${phpVersion}/alias/${runtimeAlias}`;
     }
 
     /**
@@ -414,7 +357,7 @@ class ServerlessPlugin {
 
         const payload = {
             cli: 'sls',
-            v: 3, // Bref version
+            v: 4, // Bref version
             c: command,
             ci: isCiEnvironment(process.env),
             install: userConfig.get('meta.created_at'),

@@ -120,6 +120,11 @@ The following extensions are installed in Bref runtimes, but disabled by default
 
 - **[intl](https://www.php.net/manual/en/book.intl.php)** - Internationalization extension (referred to as Intl) is a wrapper for ICU library, enabling PHP programmers to perform various locale-aware operations.
 - **[APCu](https://www.php.net/manual/en/book.apcu.php)** - APCu is APC stripped of opcode caching.
+- **[gd](https://www.php.net/manual/en/book.image.php)** - Image processing with the GD library, with support for JPEG, PNG, WebP and FreeType fonts.
+- **[gmp](https://www.php.net/manual/en/book.gmp.php)** - GNU Multiple Precision arithmetic.
+- **[ds](https://www.php.net/manual/en/book.ds.php)** - Data structures (`Ds\Map`, `Ds\Set`…), see [below](#ds) to pick the version.
+- **[imagick](https://www.php.net/manual/en/book.imagick.php)** - Image manipulation with ImageMagick, with support for JPEG, PNG, GIF, WebP, TIFF, AVIF and HEIC (read only). PDF files are not supported.
+- **[pdo_dblib](https://www.php.net/manual/en/ref.pdo-dblib.php)** - PDO driver for SQL Server and Sybase, through FreeTDS. Connect with a `dblib:` DSN.
 - **[Redis](https://github.com/phpredis/phpredis)** - A PHP extension for interfacing with Redis.
 - **[soap](https://www.php.net/manual/en/book.soap.php)** - SOAP client and server for PHP
 
@@ -128,9 +133,21 @@ You can enable these extensions by loading them in `php/conf.d/php.ini` (as ment
 ```ini filename="php/conf.d/php.ini"
 extension=intl
 extension=apcu
+extension=gd
+extension=gmp
+extension=ds2
+extension=imagick
+extension=pdo_dblib
 extension=redis
 extension=soap
 ```
+
+#### ds
+
+The ds extension is installed in its two major versions, which have different APIs (for example, ds 2 replaced `Ds\Vector` and `Ds\Deque` with `Ds\Seq`). Enable one of them:
+
+- `extension=ds1` for ds 1.x, available up to PHP 8.5,
+- `extension=ds2` for ds 2.x.
 
 ### Extra extensions
 
@@ -138,9 +155,6 @@ Due to space limitations in AWS Lambda, Bref runtimes cannot include every possi
 
 The most popular extra extensions are:
 
-- **[gd](https://github.com/brefphp/extra-php-extensions/tree/master/layers/gd)** - image processing with the GD library
-- **[imagick](https://github.com/brefphp/extra-php-extensions/tree/master/layers/imagick)** - image manipulation with ImageMagick
-- **[gmp](https://github.com/brefphp/extra-php-extensions/tree/master/layers/gmp)** - GNU Multiple Precision arithmetic
 - **[mongodb](https://github.com/brefphp/extra-php-extensions/tree/master/layers/mongodb)** - MongoDB driver
 - **[sqlsrv](https://github.com/brefphp/extra-php-extensions/tree/master/layers/sqlsrv)** - Microsoft SQL Server driver (pdo_sqlsrv)
 - **[memcached](https://github.com/brefphp/extra-php-extensions/tree/master/layers/memcached)** - Memcached client
@@ -178,19 +192,19 @@ functions:
         handler: public/index.php
         runtime: php-84-fpm
         layers:
-            - ${bref-extra:gd-php-84}
-            - ${bref-extra:imagick-php-84}
+            - ${bref-extra:mongodb-php-84}
+            - ${bref-extra:memcached-php-84}
 ```
 
 Use these `${bref-extra:…}` variables rather than copying layer ARNs: the ARNs follow updates of the `bref/extra-php-extensions` package.
 
 Keep in mind that AWS Lambda allows at most 5 layers per function, and that extra extensions are not available for ARM (`arm64`) yet.
 
-Layers also count toward the [250MB size limit](/docs/deploy#reducing-package-size) of Lambda functions. Some extensions are large: for example, `imagick` takes about 70MB unzipped (it includes Ghostscript). Deploy without development dependencies (`composer install --no-dev`) to leave room for them.
+Layers also count toward the [250MB size limit](/docs/deploy#reducing-package-size) of Lambda functions. Some extensions are large: deploy without development dependencies (`composer install --no-dev`) to leave room for them.
 
 #### Using extra extensions with Docker
 
-If you [deploy using container images](../deploy/docker.mdx), each extra extension is also available as a Docker image (`bref/extra-gd-php-84`, `bref/extra-imagick-php-84`, etc.) that you can copy into your own image. [Read the "Extra PHP extensions" section of the Docker guide](../deploy/docker.mdx#extra-php-extensions).
+If you [deploy using container images](../deploy/docker.mdx), each extra extension is also available as a Docker image (`bref/extra-mongodb-php-84`, `bref/extra-memcached-php-84`, etc.) that you can copy into your own image. [Read the "Extra PHP extensions" section of the Docker guide](../deploy/docker.mdx#extra-php-extensions).
 
 ### Custom extensions
 
@@ -202,20 +216,20 @@ A layer is unzipped in `/opt` on Lambda. A layer for a PHP extension contains:
 - an `.ini` file that enables it in `/opt/bref/etc/php/conf.d/` (give it a unique name, for example `ext-<name>.ini`)
 - the system libraries it needs, if any, in `/opt/lib/`
 
-Compile the extension in the `bref/build-php-*` Docker images: they use the same environment as AWS Lambda and Bref. Here is an example with the `xhprof` extension from PECL:
+Compile the extension in the `bref/build-php-*` Docker images: they use the same environment as AWS Lambda and Bref. They include [PIE](https://github.com/php/pie), the PHP Foundation's installer that replaces PECL. Here is an example with the `excimer` extension:
 
 ```dockerfile filename="Dockerfile"
 FROM bref/build-php-84:4 AS ext
 
-RUN pecl install xhprof
-RUN cp `php-config --extension-dir`/xhprof.so /tmp/xhprof.so
-RUN echo 'extension=/opt/bref/extensions/xhprof.so' > /tmp/ext.ini
+RUN pie install wikimedia/excimer
+RUN cp `php-config --extension-dir`/excimer.so /tmp/excimer.so
+RUN echo 'extension=/opt/bref/extensions/excimer.so' > /tmp/ext.ini
 
 # Keep only the files of the layer
 FROM scratch
 
-COPY --from=ext /tmp/xhprof.so /opt/bref/extensions/xhprof.so
-COPY --from=ext /tmp/ext.ini /opt/bref/etc/php/conf.d/ext-xhprof.ini
+COPY --from=ext /tmp/excimer.so /opt/bref/extensions/excimer.so
+COPY --from=ext /tmp/ext.ini /opt/bref/etc/php/conf.d/ext-excimer.ini
 ```
 
 Build the image, zip the content of `/opt` and publish it as a layer:
@@ -223,12 +237,12 @@ Build the image, zip the content of `/opt` and publish it as a layer:
 ```bash
 docker build --platform linux/amd64 --output type=local,dest=layer .
 (cd layer/opt && zip -r ../../layer.zip .)
-aws lambda publish-layer-version --layer-name php-84-xhprof --zip-file fileb://layer.zip --compatible-architectures x86_64
+aws lambda publish-layer-version --layer-name php-84-excimer --zip-file fileb://layer.zip --compatible-architectures x86_64
 ```
 
 Then add the layer ARN returned by that command to the `layers` of your functions. The layer must be built for the same PHP version and architecture as your functions.
 
-If you [deploy using container images](../deploy/docker.mdx), you don't need a layer: add the build stage to your Dockerfile and copy the files into your image (`COPY --from=ext /tmp/xhprof.so /opt/bref/extensions/xhprof.so`, and the same for the `.ini` file).
+If you [deploy using container images](../deploy/docker.mdx), you don't need a layer: add the build stage to your Dockerfile and copy the files into your image (`COPY --from=ext /tmp/excimer.so /opt/bref/extensions/excimer.so`, and the same for the `.ini` file).
 
 See [brefphp/extra-php-extensions](https://github.com/brefphp/extra-php-extensions/tree/master/layers) for more examples, including extensions that need system libraries.
 

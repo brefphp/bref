@@ -2,10 +2,8 @@
 
 namespace Bref\Event\Http;
 
-use Bref\Runtime\LambdaResult;
-
 /**
- * Formats the response expected by AWS Lambda and the API Gateway integration.
+ * An HTTP response: its status, headers and body.
  */
 final class HttpResponse
 {
@@ -28,9 +26,25 @@ final class HttpResponse
         $this->statusCode = $statusCode;
     }
 
+    /**
+     * Write the response, its body chunk by chunk. A body produced by an iterable can only be sent once.
+     */
+    public function sendTo(HttpResponseWriter $writer): void
+    {
+        $writer->start($this->statusCode, $this->headers);
+
+        $chunks = is_string($this->body) ? [$this->body] : $this->body;
+        foreach ($chunks as $chunk) {
+            $bodyStillWanted = $writer->write($chunk);
+            if (! $bodyStillWanted) {
+                return;
+            }
+        }
+    }
+
     public function toApiGatewayFormat(bool $multiHeaders = false, ?string $awsRequestId = null): array
     {
-        $base64Encoding = (bool) getenv('BREF_BINARY_RESPONSES');
+        $base64Encoding = $this->isBase64Encoded();
 
         $headers = [];
         foreach ($this->headers as $name => $values) {
@@ -69,7 +83,7 @@ final class HttpResponse
      */
     public function toApiGatewayFormatV2(?string $awsRequestId = null): array
     {
-        $base64Encoding = (bool) getenv('BREF_BINARY_RESPONSES');
+        $base64Encoding = $this->isBase64Encoded();
         ['cookies' => $cookies, 'statusCode' => $statusCode, 'headers' => $headers] = $this->toApiGatewayFormatV2WithoutBody($awsRequestId);
 
         return [
@@ -82,31 +96,8 @@ final class HttpResponse
     }
 
     /**
-     * The format of Lambda's streamed HTTP responses (Function URLs in `RESPONSE_STREAM` mode, REST APIs in
-     * `STREAM` mode): the status code and headers as JSON, 8 null bytes, then the body as is (binary included,
-     * no base64).
-     *
-     * A body produced by an iterable can only be sent once.
-     */
-    public function toStreamedResponse(?string $awsRequestId = null): LambdaResult
-    {
-        return new LambdaResult(
-            HttpResponseWriter::STREAMED_CONTENT_TYPE,
-            fn (callable $send, callable $end) => $this->sendTo(HttpResponseWriter::streamed($send, $end, $awsRequestId)),
-        );
-    }
-
-    /**
-     * Write the response, its body chunk by chunk. A body produced by an iterable can only be sent once.
-     */
-    public function sendTo(HttpResponseWriter $writer): void
-    {
-        $writer->start($this->statusCode, $this->headers);
-        LambdaResult::writeChunks(is_string($this->body) ? [$this->body] : $this->body, $writer->write(...));
-    }
-
-    /**
-     * The status code and headers of Lambda's streamed HTTP responses (see toStreamedResponse()).
+     * The status code and headers of Lambda's streamed HTTP responses, sent before the body
+     * (see HttpResponseWriter).
      *
      * @internal
      */
@@ -145,6 +136,22 @@ final class HttpResponse
             'statusCode' => $this->statusCode,
             'headers' => $headers,
         ];
+    }
+
+    /**
+     * JSON only holds UTF-8: other bodies (images, PDF, Latin-1 text…) are encoded in base64, which
+     * API Gateway, Function URLs and ALB decode. Bodies with NUL bytes too: ALB truncates them.
+     */
+    private function isBase64Encoded(): bool
+    {
+        if (getenv('BREF_BINARY_RESPONSES')) {
+            return true;
+        }
+        $body = $this->bodyAsString();
+        // mbstring is 3 times faster, PCRE is the fallback for machines without it (e.g. local development)
+        $isUtf8 = function_exists('mb_check_encoding') ? mb_check_encoding($body, 'UTF-8') : preg_match('//u', $body) === 1;
+
+        return ! $isUtf8 || str_contains($body, "\0");
     }
 
     private function bodyAsString(): string

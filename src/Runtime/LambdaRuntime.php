@@ -6,8 +6,10 @@ use Bref\Bref;
 use Bref\Context\Context;
 use Bref\Context\ContextBuilder;
 use Bref\Event\Handler;
+use Bref\Event\Http\HttpHandler;
 use Bref\Event\Http\HttpRequestEvent;
-use Bref\Event\Http\HttpResponse;
+use Bref\Event\Http\HttpResponseWriter;
+use Bref\Event\Http\Psr15Handler;
 use CurlHandle;
 use Exception;
 use JsonException;
@@ -47,16 +49,16 @@ final class LambdaRuntime
     private ?CurlHandle $curlHandleResult = null;
     private string $apiUrl;
     private Invoker $invoker;
-    private string $layer;
+    private string $runtime;
     /** Sends the response of the current invocation. */
     private ?ResponseSender $responseSender = null;
 
-    public static function fromEnvironmentVariable(string $layer): self
+    public static function fromEnvironmentVariable(string $runtime): self
     {
-        return new self((string) getenv('AWS_LAMBDA_RUNTIME_API'), $layer);
+        return new self((string) getenv('AWS_LAMBDA_RUNTIME_API'), $runtime);
     }
 
-    public function __construct(string $apiUrl, string $layer)
+    public function __construct(string $apiUrl, string $runtime)
     {
         if ($apiUrl === '') {
             die('At the moment lambdas can only be executed in an Lambda environment');
@@ -64,7 +66,7 @@ final class LambdaRuntime
 
         $this->apiUrl = $apiUrl;
         $this->invoker = new Invoker;
-        $this->layer = $layer;
+        $this->runtime = $runtime;
     }
 
     public function __destruct()
@@ -104,9 +106,15 @@ final class LambdaRuntime
 
             $this->ping();
 
-            $result = $this->invoker->invoke($handler, $event, $context);
-
-            $this->sendResponse($context, $result);
+            $httpHandler = $handler instanceof RequestHandlerInterface ? new Psr15Handler($handler) : $handler;
+            if ($httpHandler instanceof HttpHandler) {
+                // HTTP handlers do not return a result: they write the HTTP response
+                $result = null;
+                $this->writeHttpResponse($httpHandler, $event, $context);
+            } else {
+                $result = $this->invoker->invoke($handler, $event, $context);
+                $this->sendResponse($context, $result);
+            }
         } catch (Throwable $e) {
             $this->signalFailure($context->getAwsRequestId(), $e, $event);
 
@@ -149,7 +157,7 @@ final class LambdaRuntime
             curl_setopt($this->curlHandleNext, CURLOPT_FAILONERROR, true);
             // Set a custom user agent so that AWS can estimate Bref usage in custom runtimes
             $phpVersion = substr(PHP_VERSION, 0, strpos(PHP_VERSION, '.', 2));
-            curl_setopt($this->curlHandleNext, CURLOPT_USERAGENT, "bref/$this->layer/$phpVersion");
+            curl_setopt($this->curlHandleNext, CURLOPT_USERAGENT, "bref/$this->runtime/$phpVersion");
         }
 
         // Retrieve invocation ID
@@ -212,16 +220,42 @@ final class LambdaRuntime
      */
     private function sendResponse(Context $context, mixed $result): void
     {
-        $result = $result instanceof LambdaResult ? $result : LambdaResult::json($result);
+        $result = $result instanceof InvocationResult ? $result : InvocationResult::json($result);
 
         $this->responseSender = new ResponseSender($this->apiUrl, $context->getAwsRequestId(), $result->contentType, $context);
         try {
             if ($result->failuresInTrailer) {
                 $this->responseSender->start();
             }
-            // The result can end early: the rest of the handler runs before the next invocation
-            $result->writeTo($this->responseSender->write(...), $this->responseSender->end(...));
+            // The result can end the response early: the rest of its code runs before the next invocation
+            $result->writeTo($this->responseSender);
             $this->responseSender->end();
+        } catch (Throwable $e) {
+            // Too late for the error endpoint if the response has started: the error goes in its trailers
+            $this->responseSender->abort($e);
+            throw $e;
+        }
+    }
+
+    /**
+     * The HTTP handler writes its response in a writer: streamed or buffered, depending on what invoked
+     * the function.
+     */
+    private function writeHttpResponse(HttpHandler $handler, mixed $event, Context $context): void
+    {
+        $requestId = $context->getAwsRequestId();
+
+        // Streamed Function URLs and REST APIs send the response to the client as it is written
+        $streamed = HttpRequestEvent::isStreamed($event);
+        $contentType = $streamed ? HttpResponseWriter::STREAMED_CONTENT_TYPE : 'application/json';
+
+        $this->responseSender = new ResponseSender($this->apiUrl, $requestId, $contentType, $context);
+        $responseWriter = new HttpResponseWriter($this->responseSender, $event, $streamed, $requestId);
+
+        try {
+            // The handler can end the response early: the rest of its code runs before the next invocation
+            $handler->writeResponse($event, $context, $responseWriter);
+            $responseWriter->end();
         } catch (Throwable $e) {
             // Too late for the error endpoint if the response has started: the error goes in its trailers
             $this->responseSender->abort($e);
@@ -242,11 +276,12 @@ final class LambdaRuntime
         }
 
         // A streamed Function URL would show the error, stack trace included, as the body of a 200 response.
-        // The only HTTP knowledge of the runtime: errors before the handler (e.g. in beforeInvoke) end here too.
+        // Errors before the handler (e.g. in beforeInvoke) end here too.
         if (HttpRequestEvent::isStreamed($event)) {
-            $response = (new HttpResponse('Internal Server Error', ['content-type' => 'text/plain'], 500))->toStreamedResponse();
-            $this->responseSender = new ResponseSender($this->apiUrl, $invocationId, $response->contentType);
-            $response->writeTo($this->responseSender->write(...));
+            $this->responseSender = new ResponseSender($this->apiUrl, $invocationId, HttpResponseWriter::STREAMED_CONTENT_TYPE);
+            $responseWriter = new HttpResponseWriter($this->responseSender, $event, streamed: true);
+            $responseWriter->start(500, ['content-type' => 'text/plain']);
+            $responseWriter->write('Internal Server Error');
             $this->responseSender->end($error);
 
             return;
@@ -258,11 +293,6 @@ final class LambdaRuntime
             'errorMessage' => $error->getMessage(),
             'stackTrace' => explode(PHP_EOL, $error->getTraceAsString()),
         ], jsonFlags: self::ERROR_JSON_FLAGS);
-    }
-
-    private function toJson(mixed $data, int $flags = 0): string
-    {
-        return LambdaResult::encodeJson($data, $flags);
     }
 
     /**
@@ -322,7 +352,7 @@ final class LambdaRuntime
      */
     private function postJson(string $url, mixed $data, array $headers = [], int $jsonFlags = 0): void
     {
-        $jsonData = $this->toJson($data, $jsonFlags);
+        $jsonData = InvocationResult::encodeJson($data, $jsonFlags);
 
         if ($this->curlHandleResult === null) {
             $this->curlHandleResult = curl_init();
@@ -389,7 +419,7 @@ final class LambdaRuntime
      * WHAT?
      * The data sent in the ping is anonymous.
      * It does not contain any identifiable data about anything (the project, users, etc.).
-     * The only data it contains is: "A Bref invocation happened using a specific layer".
+     * The only data it contains is: "A Bref invocation happened using a specific runtime (function, fpm or console)".
      * You can verify that by checking the content of the message in the function.
      *
      * HOW?
@@ -434,7 +464,7 @@ final class LambdaRuntime
 
         /**
          * Here is the content sent to the Bref analytics server.
-         * It signals an invocation happened on which layer and whether it was a cold start.
+         * It signals an invocation happened on which runtime and whether it was a cold start.
          * Nothing else is sent.
          *
          * `Invocations_100` is used to signal that 1 ping equals 100 invocations.
@@ -445,7 +475,8 @@ final class LambdaRuntime
          *
          * See https://github.com/statsd/statsd/blob/master/docs/metric_types.md for more information.
          */
-        $message = "Invocations_100:1|c\nLayer_{$this->layer}_100:1|c\nCold_100:$isColdStart|c\nWarm_100:$isWarmInvocation|c";
+        // `Layer_` is the historical name of the metric, kept to continue the existing series
+        $message = "Invocations_100:1|c\nLayer_{$this->runtime}_100:1|c\nCold_100:$isColdStart|c\nWarm_100:$isWarmInvocation|c";
 
         $sock = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
         // This IP address is the Bref server.
