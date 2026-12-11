@@ -131,7 +131,7 @@ Here is a full comparison between both approaches:
 
 |                                                    | PHP-FPM runtime                                                                                                                | Event-Driven Function handler                                                                                           |
 |----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
-| What are the use cases?                            | To build websites, APIs, etc. This should be the **default approach** as it's compatible with mature PHP frameworks and tools. | Build event-driven microservices, or run Laravel Octane, or Symfony with a keep-alive process (like Roadrunner/Swoole). |
+| What are the use cases?                            | To build websites, APIs, etc. This should be the **default approach** as it's compatible with mature PHP frameworks and tools. | Build event-driven microservices, or run Laravel Octane, or Symfony in worker mode.                                     |
 | Why does that solution exist?                      | For out-of-the-box compatibility with existing applications and frameworks.                                                    | To match how other languages run in AWS Lambda, i.e. to build very specialized HTTP endpoints.                          |
 | How it runs under the hood                         | Using PHP-FPM.                                                                                                                 | Using the PHP CLI.                                                                                                      |
 | What does the routing (i.e. separate pages)?       | Your PHP framework (one Lambda receives all the URLs).                                                                         | API Gateway: we define one Lambda and one handler class per route.                                                      |
@@ -156,7 +156,7 @@ When used with a framework, understand that the whole HTTP stack (like HTTP midd
 
 > [!TIP]
 >
-> Note: this approach is used to run Laravel Octane or Symfony with a keep-alive process (like Roadrunner/Swoole). These use cases are not detailed here, read [about Laravel Octane](../../laravel/octane.mdx) or [about Symfony "Keep-Alive"](../../symfony/keep-alive.mdx) instead.
+> Note: this approach is used to run Laravel Octane or Symfony in worker mode. These use cases are not detailed here, read [about Laravel Octane](../../laravel/octane.mdx) or [about Symfony worker mode](../../symfony/worker-mode.mdx) instead.
 
 The `handler` must be a PHP function, or a PSR-15 implementation. Indeed, Bref natively supports the [PSR-15](https://www.php-fig.org/psr/psr-15/#2-interfaces) and [PSR-7](https://www.php-fig.org/psr/psr-7/) standards. Here is an example:
 
