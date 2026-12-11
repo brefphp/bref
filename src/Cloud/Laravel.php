@@ -76,6 +76,7 @@ class Laravel
      * @param array{memory?: int, timeout?: int}                                                    $artisan      Settings of the function that runs the scheduler and commands.
      * @param list<array<string, mixed>>                                                            $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
      * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>}          $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
+     * @param bool                                                                                  $octane       Run the website with Laravel Octane instead of PHP-FPM.
      */
     public function __construct(
         public string $name,
@@ -93,6 +94,7 @@ class Laravel
         public array $artisan = [],
         public array $permissions = [],
         public array $vpc = [],
+        public bool $octane = false,
     ) {
         // Ensures the root path is never empty
         if (empty($this->rootPath)) {
@@ -231,8 +233,8 @@ class Laravel
             'healthChecks' => class_exists(BrefHealthCheckServiceProvider::class),
         ];
         // Bref Cloud has the defaults, and validates the settings
-        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation', 'vpc', 'securityGroups'] as $option) {
-            if ($this->$option !== null && $this->$option !== []) {
+        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation', 'vpc', 'securityGroups', 'octane'] as $option) {
+            if ($this->$option !== null && $this->$option !== [] && $this->$option !== false) {
                 $config[$option] = $this->$option;
             }
         }
