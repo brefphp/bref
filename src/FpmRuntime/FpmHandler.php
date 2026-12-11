@@ -137,6 +137,63 @@ final class FpmHandler extends HttpHandler
     }
 
     /**
+     * Send a GET request for `$uri` to the application and discard its response.
+     *
+     * Runs during the cold start: the init phase of a Lambda function has a full CPU, the first invocation
+     * does not. The request compiles the files that the application loads to answer it, so that the first
+     * invocation does not. It has the header `X-Bref-Warmup: 1`, which is removed from the requests of clients.
+     *
+     * `$uri` is a path (`/login?foo=bar`, the request has the host `localhost`) or an absolute URI
+     * (`https://example.com/login`), for applications that depend on the domain.
+     *
+     * Never fails: an error or a timeout is logged, and PHP-FPM is restarted if it is still busy.
+     */
+    public function warmUp(string $uri, int $timeoutMs = 2000): void
+    {
+        $parts = parse_url($uri);
+        $isPath = str_starts_with($uri, '/') && ! str_starts_with($uri, '//');
+        $isAbsolute = isset($parts['scheme'], $parts['host']) && in_array(strtolower($parts['scheme']), ['http', 'https'], true);
+        if ($parts === false || (! $isPath && ! $isAbsolute)) {
+            echo "Bref warm-up: the URI must be a path starting with `/` or an absolute http(s) URI, got `$uri`\n";
+            return;
+        }
+        $host = $isAbsolute ? $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') : 'localhost';
+        $scheme = $isAbsolute ? strtolower($parts['scheme']) : 'https';
+        $path = $parts['path'] ?? '/';
+
+        $start = hrtime(true);
+        $event = new HttpRequestEvent([
+            'version' => '2.0',
+            'rawPath' => $path,
+            'rawQueryString' => $parts['query'] ?? '',
+            'headers' => [
+                'host' => $host,
+                'x-forwarded-proto' => $scheme,
+                'user-agent' => 'Bref warm-up',
+            ],
+            'requestContext' => [
+                'domainName' => $host,
+                'http' => ['method' => 'GET', 'path' => $path, 'protocol' => 'HTTP/1.1', 'sourceIp' => '127.0.0.1'],
+                'requestId' => 'bref-warmup',
+            ],
+            'isBase64Encoded' => false,
+        ]);
+        $context = new Context('bref-warmup', (int) (microtime(true) * 1000) + $timeoutMs, '', '');
+
+        try {
+            $request = $this->eventToFastCgiRequest($event, $context);
+            $request->setCustomVar('HTTP_X_BREF_WARMUP', '1');
+            $socketId = $this->client->sendAsyncRequest($this->connection, $request);
+            $this->client->readResponse($socketId, $timeoutMs);
+        } catch (Throwable $e) {
+            printf("Bref warm-up GET %s failed after %d ms, Bref will restart PHP-FPM: %s %s\n", $uri, (int) ((hrtime(true) - $start) / 1e6), get_class($e), $e->getMessage());
+            // The script may still be running in the only worker of PHP-FPM
+            $this->stop();
+            $this->start();
+        }
+    }
+
+    /**
      * Proxy the API Gateway event to PHP-FPM and write its response: the status and headers first, then
      * the body as PHP-FPM sends it.
      *

@@ -1224,6 +1224,90 @@ Year,Make,Model
         }
     }
 
+    public function test a warmup request is sent to the application()
+    {
+        @unlink('/tmp/bref-warmup-test.json');
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/warmup.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->fpm->warmUp('/login?foo=bar');
+
+        self::assertSame([
+            'REQUEST_METHOD' => 'GET',
+            'REQUEST_URI' => '/login?foo=bar',
+            'QUERY_STRING' => 'foo=bar',
+            'HTTP_X_BREF_WARMUP' => '1',
+            'HTTPS' => 'on',
+            'HTTP_HOST' => 'localhost',
+        ], json_decode(file_get_contents('/tmp/bref-warmup-test.json'), true));
+    }
+
+    public function test clients cannot send the warmup header()
+    {
+        @unlink('/tmp/bref-warmup-test.json');
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/warmup.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->handle([
+            'version' => '1.0',
+            'httpMethod' => 'GET',
+            'path' => '/login',
+            'headers' => ['X-Bref-Warmup' => '1'],
+        ], $this->fakeContext);
+
+        $request = json_decode(file_get_contents('/tmp/bref-warmup-test.json'), true);
+        self::assertSame('/login', $request['REQUEST_URI']);
+        self::assertNull($request['HTTP_X_BREF_WARMUP']);
+    }
+
+    public function test a warmup request can target a domain()
+    {
+        @unlink('/tmp/bref-warmup-test.json');
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/warmup.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->fpm->warmUp('https://app.example.com/login');
+
+        $request = json_decode(file_get_contents('/tmp/bref-warmup-test.json'), true);
+        self::assertSame('/login', $request['REQUEST_URI']);
+        self::assertSame('app.example.com', $request['HTTP_HOST']);
+        self::assertSame('on', $request['HTTPS']);
+    }
+
+    public function test a warmup request that times out restarts PHP_FPM()
+    {
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/timeout.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->fpm->warmUp('/?timeout=10', 500);
+
+        self::assertStringStartsWith('Bref warm-up GET /?timeout=10 failed after ', ob_get_contents());
+        // PHP-FPM answers the next request
+        $statusCode = $this->handle([
+            'version' => '1.0',
+            'httpMethod' => 'GET',
+            'queryStringParameters' => ['timeout' => 0],
+        ], new Context('abc', (int) (microtime(true) * 1000) + 5000, 'abc', 'abc'))['statusCode'];
+        self::assertEquals(200, $statusCode);
+    }
+
+    public function test an invalid warmup URI is ignored()
+    {
+        $this->fpm = new FpmHandler(__DIR__ . '/fixtures/request.php', __DIR__ . '/fixtures/php-fpm.conf');
+        $this->fpm->start();
+
+        $this->fpm->warmUp('login');
+        $this->fpm->warmUp('//example.com/login');
+        $this->fpm->warmUp('ftp://example.com/login');
+
+        self::assertSame(
+            "Bref warm-up: the URI must be a path starting with `/` or an absolute http(s) URI, got `login`\n"
+            . "Bref warm-up: the URI must be a path starting with `/` or an absolute http(s) URI, got `//example.com/login`\n"
+            . "Bref warm-up: the URI must be a path starting with `/` or an absolute http(s) URI, got `ftp://example.com/login`\n",
+            ob_get_contents()
+        );
+    }
+
     /**
      * See https://github.com/brefphp/bref/issues/862
      */
