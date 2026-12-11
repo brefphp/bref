@@ -15,6 +15,7 @@ use hollodotme\FastCGI\Client;
 use hollodotme\FastCGI\Exceptions\TimedoutException;
 use hollodotme\FastCGI\Responses\Response;
 use hollodotme\FastCGI\SocketConnections\UnixDomainSocket;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -150,39 +151,18 @@ final class FpmHandler extends HttpHandler
      */
     public function warmUp(string $uri, int $timeoutMs = 2000): void
     {
-        $parts = parse_url($uri);
-        $isPath = str_starts_with($uri, '/') && ! str_starts_with($uri, '//');
-        $isAbsolute = isset($parts['scheme'], $parts['host']) && in_array(strtolower($parts['scheme']), ['http', 'https'], true);
-        if ($parts === false || (! $isPath && ! $isAbsolute)) {
-            echo "Bref warm-up: the URI must be a path starting with `/` or an absolute http(s) URI, got `$uri`\n";
+        try {
+            $event = HttpRequestEvent::warmUp($uri);
+        } catch (InvalidArgumentException $e) {
+            echo "Bref warm-up: {$e->getMessage()}\n";
             return;
         }
-        $host = $isAbsolute ? $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') : 'localhost';
-        $scheme = $isAbsolute ? strtolower($parts['scheme']) : 'https';
-        $path = $parts['path'] ?? '/';
 
         $start = hrtime(true);
-        $event = new HttpRequestEvent([
-            'version' => '2.0',
-            'rawPath' => $path,
-            'rawQueryString' => $parts['query'] ?? '',
-            'headers' => [
-                'host' => $host,
-                'x-forwarded-proto' => $scheme,
-                'user-agent' => 'Bref warm-up',
-            ],
-            'requestContext' => [
-                'domainName' => $host,
-                'http' => ['method' => 'GET', 'path' => $path, 'protocol' => 'HTTP/1.1', 'sourceIp' => '127.0.0.1'],
-                'requestId' => 'bref-warmup',
-            ],
-            'isBase64Encoded' => false,
-        ]);
         $context = new Context('bref-warmup', (int) (microtime(true) * 1000) + $timeoutMs, '', '');
 
         try {
             $request = $this->eventToFastCgiRequest($event, $context);
-            $request->setCustomVar('HTTP_X_BREF_WARMUP', '1');
             $socketId = $this->client->sendAsyncRequest($this->connection, $request);
             $this->client->readResponse($socketId, $timeoutMs);
         } catch (Throwable $e) {

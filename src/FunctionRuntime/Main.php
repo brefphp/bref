@@ -3,9 +3,12 @@
 namespace Bref\FunctionRuntime;
 
 use Bref\Bref;
+use Bref\Event\Http\HttpHandler;
+use Bref\Event\Http\Psr15Handler;
 use Bref\LazySecretsLoader;
 use Bref\Runtime\ColdStartTracker;
 use Bref\Runtime\LambdaRuntime;
+use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
 
 /**
@@ -38,6 +41,16 @@ class Main
         }
 
         Bref::events()->afterStartup();
+
+        // In the first process of the Lambda instance only: with BREF_LOOP_MAX, the next processes start
+        // between invocations, outside of the init phase
+        $warmUpUri = getenv('BREF_WARMUP_URI');
+        if ($warmUpUri && ColdStartTracker::currentInvocationIsColdStart()) {
+            $httpHandler = $handler instanceof RequestHandlerInterface ? new Psr15Handler($handler) : $handler;
+            if ($httpHandler instanceof HttpHandler) {
+                $httpHandler->warmUp($warmUpUri);
+            }
+        }
 
         ColdStartTracker::coldStartFinished();
 
