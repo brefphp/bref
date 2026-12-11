@@ -4,6 +4,7 @@ namespace Bref\Cloud;
 
 use Bref\Cloud;
 use Bref\LaravelHealthCheck\BrefHealthCheckServiceProvider;
+use Bref\LaravelWebsockets\Handler as WebsocketsHandler;
 use Bref\Monolog\CloudWatchFormatter;
 use RuntimeException;
 
@@ -46,6 +47,9 @@ class Laravel
 
     /** @var list<string> */
     private array $beforeDeploy = [];
+
+    /** @var array{store?: 'database'|'dynamodb'}|null */
+    private ?array $websockets = null;
 
     /** @var list<array{file: string, content: string}> */
     private array $cloudFormation = [];
@@ -122,6 +126,21 @@ class Laravel
     public function useDatabase(string $name, bool $migrate = true): self
     {
         $this->database = ['name' => $name, 'migrate' => $migrate];
+
+        return $this;
+    }
+
+    /**
+     * Run Laravel broadcasting and Laravel Echo on an API Gateway WebSocket API, with `bref/laravel-websockets`.
+     *
+     * @param 'database'|'dynamodb'|null $store Where the subscriptions are stored. By default, the database of `useDatabase()`, or else a DynamoDB table.
+     */
+    public function useWebsockets(?string $store = null): self
+    {
+        if (! class_exists(WebsocketsHandler::class)) {
+            throw new RuntimeException('useWebsockets() needs a Laravel package: composer require bref/laravel-websockets');
+        }
+        $this->websockets = $store === null ? [] : ['store' => $store];
 
         return $this;
     }
@@ -237,6 +256,11 @@ class Laravel
             if ($this->$option !== null && $this->$option !== [] && $this->$option !== false) {
                 $config[$option] = $this->$option;
             }
+        }
+
+        // Sent even empty: Bref Cloud picks the store
+        if ($this->websockets !== null) {
+            $config['websockets'] = $this->websockets;
         }
 
         if ($this->cdn) {
