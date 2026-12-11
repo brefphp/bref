@@ -5,6 +5,8 @@ namespace Bref\Event\Http;
 use Bref\Context\Context;
 use Bref\Event\Handler;
 use Bref\Runtime\InMemoryResponseStream;
+use InvalidArgumentException;
+use Throwable;
 
 abstract class HttpHandler implements Handler
 {
@@ -47,6 +49,37 @@ abstract class HttpHandler implements Handler
         $responseWriter->end();
 
         return json_decode($lambdaResponse->contents(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Send a GET request for `$uri` to the application and discard its response (`BREF_WARMUP_URI`).
+     *
+     * Runs during the cold start: the init phase of a Lambda function has a full CPU, the first invocation
+     * does not. The request loads and runs the code that the application needs to answer it, so that the
+     * first invocation does not. See `HttpRequestEvent::warmUp()` for the request.
+     *
+     * Never fails: an error is logged.
+     *
+     * @internal Called by the Bref runtime.
+     */
+    public function warmUp(string $uri): void
+    {
+        try {
+            $event = HttpRequestEvent::warmUp($uri);
+        } catch (InvalidArgumentException $e) {
+            echo "Bref warm-up: {$e->getMessage()}\n";
+            return;
+        }
+        $context = new Context('bref-warmup', (int) (microtime(true) * 1000) + 2000, '', '');
+        $responseWriter = new HttpResponseWriter(new InMemoryResponseStream, $event->toArray(), streamed: false, awsRequestId: 'bref-warmup');
+
+        $start = hrtime(true);
+        try {
+            $this->handleRequest($event, $context, $responseWriter);
+            $responseWriter->end();
+        } catch (Throwable $e) {
+            printf("Bref warm-up GET %s failed after %d ms: %s %s\n", $uri, (int) ((hrtime(true) - $start) / 1e6), get_class($e), $e->getMessage());
+        }
     }
 
     /**
