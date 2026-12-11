@@ -216,20 +216,20 @@ A layer is unzipped in `/opt` on Lambda. A layer for a PHP extension contains:
 - an `.ini` file that enables it in `/opt/bref/etc/php/conf.d/` (give it a unique name, for example `ext-<name>.ini`)
 - the system libraries it needs, if any, in `/opt/lib/`
 
-Compile the extension in the `bref/build-php-*` Docker images: they use the same environment as AWS Lambda and Bref. Here is an example with the `xhprof` extension from PECL:
+Compile the extension in the `bref/build-php-*` Docker images: they use the same environment as AWS Lambda and Bref. They include [PIE](https://github.com/php/pie), the PHP Foundation's installer that replaces PECL. Here is an example with the `excimer` extension:
 
 ```dockerfile filename="Dockerfile"
 FROM bref/build-php-84:4 AS ext
 
-RUN pecl install xhprof
-RUN cp `php-config --extension-dir`/xhprof.so /tmp/xhprof.so
-RUN echo 'extension=/opt/bref/extensions/xhprof.so' > /tmp/ext.ini
+RUN pie install wikimedia/excimer
+RUN cp `php-config --extension-dir`/excimer.so /tmp/excimer.so
+RUN echo 'extension=/opt/bref/extensions/excimer.so' > /tmp/ext.ini
 
 # Keep only the files of the layer
 FROM scratch
 
-COPY --from=ext /tmp/xhprof.so /opt/bref/extensions/xhprof.so
-COPY --from=ext /tmp/ext.ini /opt/bref/etc/php/conf.d/ext-xhprof.ini
+COPY --from=ext /tmp/excimer.so /opt/bref/extensions/excimer.so
+COPY --from=ext /tmp/ext.ini /opt/bref/etc/php/conf.d/ext-excimer.ini
 ```
 
 Build the image, zip the content of `/opt` and publish it as a layer:
@@ -237,12 +237,12 @@ Build the image, zip the content of `/opt` and publish it as a layer:
 ```bash
 docker build --platform linux/amd64 --output type=local,dest=layer .
 (cd layer/opt && zip -r ../../layer.zip .)
-aws lambda publish-layer-version --layer-name php-84-xhprof --zip-file fileb://layer.zip --compatible-architectures x86_64
+aws lambda publish-layer-version --layer-name php-84-excimer --zip-file fileb://layer.zip --compatible-architectures x86_64
 ```
 
 Then add the layer ARN returned by that command to the `layers` of your functions. The layer must be built for the same PHP version and architecture as your functions.
 
-If you [deploy using container images](../deploy/docker.mdx), you don't need a layer: add the build stage to your Dockerfile and copy the files into your image (`COPY --from=ext /tmp/xhprof.so /opt/bref/extensions/xhprof.so`, and the same for the `.ini` file).
+If you [deploy using container images](../deploy/docker.mdx), you don't need a layer: add the build stage to your Dockerfile and copy the files into your image (`COPY --from=ext /tmp/excimer.so /opt/bref/extensions/excimer.so`, and the same for the `.ini` file).
 
 See [brefphp/extra-php-extensions](https://github.com/brefphp/extra-php-extensions/tree/master/layers) for more examples, including extensions that need system libraries.
 
