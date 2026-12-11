@@ -282,7 +282,7 @@ Stateless APIs that do not use sessions can skip this.
 
 ## Worker mode
 
-By default, the Symfony Kernel boots for every request. To keep it booted in memory between requests, like FrankenPHP's worker mode or Laravel Octane, read [Symfony worker mode](./worker-mode.mdx).
+By default, Bref runs Symfony with PHP-FPM: like on any PHP-FPM server, the Symfony Kernel boots for every request. To keep it booted in memory between requests, like FrankenPHP's worker mode or Laravel Octane, read [Symfony worker mode](./worker-mode.mdx).
 
 ## The `kernel.terminate` event
 
