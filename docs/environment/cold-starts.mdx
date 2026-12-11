@@ -72,7 +72,7 @@ Read more about this [in the serverless.yml documentation](serverless-yml.mdx#ex
 
 ## Loading a page during the cold start
 
-A cold start has two parts: the initialization of the Lambda instance (starting PHP and PHP-FPM), then the first request. The first request is the slow part: PHP compiles every file the application loads to answer it. And it runs with less CPU: during the initialization, Lambda gives the instance a full CPU whatever its memory size, while a request only gets the CPU that comes with the memory size (a fraction of a CPU at 1024 MB).
+A cold start has two parts: the initialization of the Lambda instance (starting PHP and PHP-FPM), then the first request. The first request can be slow: PHP compiles every file the application loads to answer it. And it runs with less CPU: during the initialization, Lambda gives the instance a full CPU whatever its memory size, while a request only gets the CPU that comes with the memory size (a fraction of a CPU at 1024 MB).
 
 With PHP-FPM, Bref can request a page of your application during the initialization. The initialization gets longer, but the PHP files of that page are compiled with a full CPU, and the first request no longer compiles them. The cold start as a whole gets shorter: on a Laravel application, the first request went from 500 ms to 40 ms, and the whole cold start got about 10% faster.
 
