@@ -121,7 +121,7 @@ constructs:
             runtime: php-84
 ```
 
-Bref gets the Symfony kernel from `public/index.php`, boots it, and retrieves the handler from its container. The kernel uses the same environment variables as the rest of the application (`APP_ENV`, etc., see [Environment variables and secrets](./environment-variables.mdx)). If the application does not have a `public/index.php` file, create a file that returns the kernel and set the handler to `<file>:<service ID>`, as explained in [Custom bootstrap file](./keep-alive.mdx#custom-bootstrap-file).
+Bref gets the Symfony kernel from `public/index.php`, boots it, and retrieves the handler from its container. The kernel uses the same environment variables as the rest of the application (`APP_ENV`, etc., see [Environment variables and secrets](./environment-variables.mdx)). If the application does not have a `public/index.php` file, create a file that returns the kernel and set the handler to `<file>:<service ID>`, as explained in [Custom bootstrap file](./worker-mode.mdx#custom-bootstrap-file).
 
 In a [container image](../deploy/docker.mdx), set the service ID in `CMD` instead of `handler`, with escaped backslashes: `CMD ["App\\Handler\\OrderCreatedHandler"]`.
 

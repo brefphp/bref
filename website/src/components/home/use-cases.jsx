@@ -7,7 +7,7 @@ const simpleUseCases = [
     },
     {
         name: 'HTTP APIs',
-        description: 'REST or GraphQL APIs deployed in seconds. Need more performance? Enable <strong>Laravel Octane</strong> or the Symfony equivalent.'
+        description: 'REST or GraphQL APIs deployed in seconds. Need more performance? Enable <strong>Laravel Octane</strong> or <strong>Symfony worker mode</strong>.'
     },
     {
         name: 'CLI commands',

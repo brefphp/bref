@@ -1,14 +1,16 @@
 ---
-description: "Keep the Symfony Kernel in memory between requests on AWS Lambda using Bref."
+description: "Run Symfony in worker mode on AWS Lambda with Bref: keep the kernel booted in memory between requests, like FrankenPHP's worker mode or Laravel Octane."
 ---
 
-# Keeping the Symfony Kernel alive between requests
+# Symfony worker mode
 
 > [!WARNING]
 >
 > This is an **advanced approach** aimed at optimizing performance. If you are just starting with Bref, this approach is not recommended because it is more complex to set up and can lead to unexpected issues.
 
-By default, Bref uses PHP-FPM to handle HTTP requests. This means that the Symfony Kernel is restarted for every request. This is not a problem for most applications, but if you want to optimize performance, you can keep the Symfony Kernel alive between requests. This approach is similar to [Laravel Octane](../laravel/octane), or running Symfony with [RoadRunner](https://roadrunner.dev/).
+By default, Bref uses PHP-FPM to handle HTTP requests: the Symfony Kernel boots for every request. This is not a problem for most applications, but to optimize performance, you can run Symfony in **worker mode**: the Kernel stays booted in memory and handles many requests. This is what [FrankenPHP's worker mode](https://frankenphp.dev/docs/worker/) or [RoadRunner](https://roadrunner.dev/) do on a server, and the Symfony equivalent of [Laravel Octane](../laravel/octane.mdx).
+
+Bref runs worker mode itself, through the Symfony Runtime component: FrankenPHP and RoadRunner are not needed on AWS Lambda.
 
 ## Usage
 

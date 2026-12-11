@@ -209,7 +209,7 @@ Bref also integrates with [Laravel Queues](./laravel/queues.mdx) and [Symfony Me
 
 ## Keeping the application in memory
 
-By default, PHP boots the application on every request, like on any PHP server. Like [Laravel Octane](./laravel/octane.mdx) or [Symfony's runtime](./symfony/keep-alive.mdx) on a server, Bref can keep the application in memory between requests to skip that boot time.
+By default, PHP boots the application on every request, like on any PHP server. Like [Laravel Octane](./laravel/octane.mdx) or [Symfony's worker mode](./symfony/worker-mode.mdx) on a server, Bref can keep the application in memory between requests to skip that boot time.
 
 The execution model stays the same: an instance handles one request at a time, it is frozen between requests, and it is billed only while processing requests.
 
