@@ -72,17 +72,17 @@ class Laravel
     ];
 
     /**
-     * @param string                                                                                $php          The PHP version to use, e.g. '8.5'.
-     * @param string|null                                                                           $region       The AWS region to deploy to, e.g. 'eu-west-3'. Defaults to us-east-1.
-     * @param string[]                                                                              $patterns     Path patterns to include or exclude from the deployment.
-     * @param string                                                                                $assets       The directory of the public files, relative to `rootPath`. It must exist.
-     * @param array<string, mixed>                                                                  $variables    Environment variables to set in the Lambda.
-     * @param 'arm'|'x86'|null                                                                      $architecture The architecture of all the functions. Defaults to ARM.
-     * @param array{memory?: int, timeout?: int}                                                    $web          Settings of the function that serves HTTP requests.
-     * @param array{memory?: int, timeout?: int}                                                    $artisan      Settings of the function that runs the scheduler and commands.
-     * @param list<array<string, mixed>>                                                            $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
-     * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>}          $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
-     * @param bool                                                                                  $octane       Run the website with Laravel Octane instead of PHP-FPM.
+     * @param string                                                                       $php          The PHP version to use, e.g. '8.5'.
+     * @param string|null                                                                  $region       The AWS region to deploy to, e.g. 'eu-west-3'. Defaults to us-east-1.
+     * @param string[]                                                                     $patterns     Path patterns to include or exclude from the deployment.
+     * @param string                                                                       $assets       The directory of the public files, relative to `rootPath`. It must exist.
+     * @param array<string, mixed>                                                         $variables    Environment variables to set in the Lambda.
+     * @param 'arm'|'x86'|null                                                             $architecture The architecture of all the functions. Defaults to ARM.
+     * @param array{memory?: int, timeout?: int}                                           $web          Settings of the function that serves HTTP requests.
+     * @param array{memory?: int, timeout?: int}                                           $artisan      Settings of the function that runs the scheduler and commands.
+     * @param list<array<string, mixed>>                                                   $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
+     * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>} $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
+     * @param bool                                                                         $octane       Run the website with Laravel Octane instead of PHP-FPM.
      */
     public function __construct(
         public string $name,
@@ -162,13 +162,17 @@ class Laravel
         ?int $timeout = null,
         ?int $maxInstances = null,
         ?int $tries = null,
-        int|array|null $backoff = null,
+        int|array |null $backoff = null,
     ): self {
         // Bref Cloud has the defaults, and validates the settings
-        $this->queues[] = array_filter(
-            compact('name', 'memory', 'timeout', 'maxInstances', 'tries', 'backoff'),
-            fn ($value) => $value !== null,
-        );
+        $this->queues[] = array_filter([
+            'name' => $name,
+            'memory' => $memory,
+            'timeout' => $timeout,
+            'maxInstances' => $maxInstances,
+            'tries' => $tries,
+            'backoff' => $backoff,
+        ], fn ($value) => $value !== null);
 
         return $this;
     }
