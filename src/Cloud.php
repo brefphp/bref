@@ -5,6 +5,7 @@ namespace Bref;
 use Bref\Cloud\Laravel;
 use RuntimeException;
 
+/** @experimental */
 class Cloud
 {
     private static self $instance;

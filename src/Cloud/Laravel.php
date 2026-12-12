@@ -8,6 +8,7 @@ use Bref\LaravelWebsockets\Handler as WebsocketsHandler;
 use Bref\Monolog\CloudWatchFormatter;
 use RuntimeException;
 
+/** @experimental */
 class Laravel
 {
     /** @var string[] */
