@@ -40,6 +40,9 @@ class Laravel
      */
     public bool $cdn = true;
 
+    /** @var list<array{name: string, memory?: int, timeout?: int, maxInstances?: int, tries?: int, backoff?: int|list<int>}> */
+    private array $queues = [];
+
     /** @var array{name: string, migrate: bool}|null */
     private ?array $database = null;
 
@@ -69,19 +72,17 @@ class Laravel
     ];
 
     /**
-     * @param string                                                                                $php          The PHP version to use, e.g. '8.5'.
-     * @param string|null                                                                           $region       The AWS region to deploy to, e.g. 'eu-west-3'. Defaults to us-east-1.
-     * @param string[]                                                                              $patterns     Path patterns to include or exclude from the deployment.
-     * @param string                                                                                $assets       The directory of the public files, relative to `rootPath`. It must exist.
-     * @param array<string, mixed>                                                                  $variables    Environment variables to set in the Lambda.
-     * @param 'arm'|'x86'|null                                                                      $architecture The architecture of all the functions. Defaults to ARM.
-     * @param array{memory?: int, timeout?: int}                                                    $web          Settings of the function that serves HTTP requests.
-     * @param bool|array<int|string, string|array{memory?: int, timeout?: int, maxInstances?: int}> $queue        `true` for the `default` queue, or queue names, e.g. `['default', 'emails' => ['memory' => 2048]]`.
-     * @param array{memory?: int, timeout?: int, maxInstances?: int}                                $worker       Settings of the queue workers.
-     * @param array{memory?: int, timeout?: int}                                                    $artisan      Settings of the function that runs the scheduler and commands.
-     * @param list<array<string, mixed>>                                                            $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
-     * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>}          $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
-     * @param bool                                                                                  $octane       Run the website with Laravel Octane instead of PHP-FPM.
+     * @param string                                                                       $php          The PHP version to use, e.g. '8.5'.
+     * @param string|null                                                                  $region       The AWS region to deploy to, e.g. 'eu-west-3'. Defaults to us-east-1.
+     * @param string[]                                                                     $patterns     Path patterns to include or exclude from the deployment.
+     * @param string                                                                       $assets       The directory of the public files, relative to `rootPath`. It must exist.
+     * @param array<string, mixed>                                                         $variables    Environment variables to set in the Lambda.
+     * @param 'arm'|'x86'|null                                                             $architecture The architecture of all the functions. Defaults to ARM.
+     * @param array{memory?: int, timeout?: int}                                           $web          Settings of the function that serves HTTP requests.
+     * @param array{memory?: int, timeout?: int}                                           $artisan      Settings of the function that runs the scheduler and commands.
+     * @param list<array<string, mixed>>                                                   $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
+     * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>} $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
+     * @param bool                                                                         $octane       Run the website with Laravel Octane instead of PHP-FPM.
      */
     public function __construct(
         public string $name,
@@ -92,10 +93,8 @@ class Laravel
         public string $assets = 'public',
         array $variables = [],
         public bool $scheduler = false,
-        public bool|array $queue = false,
         public ?string $architecture = null,
         public array $web = [],
-        public array $worker = [],
         public array $artisan = [],
         public array $permissions = [],
         public array $vpc = [],
@@ -142,6 +141,38 @@ class Laravel
             throw new RuntimeException('useWebsockets() needs a Laravel package: composer require bref/laravel-websockets');
         }
         $this->websockets = $store === null ? [] : ['store' => $store];
+
+        return $this;
+    }
+
+    /**
+     * Deploy an SQS queue, and a function that runs its jobs. The first queue receives the jobs dispatched
+     * without `onQueue()`, the others receive the jobs of `onQueue('<name>')`.
+     *
+     * @param string         $name         The name of the queue, as in `onQueue()`. A name that ends with `.fifo` is a FIFO queue, e.g. `orders.fifo`.
+     * @param int|null       $memory       The memory of the worker, in MB. 1024 by default.
+     * @param int|null       $timeout      The timeout of the worker, in seconds. 900 by default, at most 1800.
+     * @param int|null       $maxInstances The maximum number of jobs that run at the same time. 20 by default.
+     * @param int|null       $tries        How many times a job runs before it fails, for the jobs that do not set `$tries`. 3 by default.
+     * @param int|int[]|null $backoff      The seconds to wait before retrying a job, for the jobs that do not set `$backoff`, e.g. `[10, 60, 300]`. `[10, 60]` by default, at most 900. Not on FIFO queues.
+     */
+    public function addQueue(
+        string $name = 'default',
+        ?int $memory = null,
+        ?int $timeout = null,
+        ?int $maxInstances = null,
+        ?int $tries = null,
+        int|array |null $backoff = null,
+    ): self {
+        // Bref Cloud has the defaults, and validates the settings
+        $this->queues[] = array_filter([
+            'name' => $name,
+            'memory' => $memory,
+            'timeout' => $timeout,
+            'maxInstances' => $maxInstances,
+            'tries' => $tries,
+            'backoff' => $backoff,
+        ], fn ($value) => $value !== null);
 
         return $this;
     }
@@ -248,12 +279,11 @@ class Laravel
             'package' => Cloud::package($this->rootPath, $this->patterns),
             'variables' => $this->variables,
             'scheduler' => $this->scheduler,
-            'queue' => $this->queue,
             // Bref Cloud runs the checks of bref/laravel-health-check when it is installed
             'healthChecks' => class_exists(BrefHealthCheckServiceProvider::class),
         ];
         // Bref Cloud has the defaults, and validates the settings
-        foreach (['architecture', 'web', 'worker', 'artisan', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation', 'vpc', 'securityGroups', 'octane'] as $option) {
+        foreach (['architecture', 'web', 'artisan', 'queues', 'database', 'domain', 'beforeDeploy', 'permissions', 'cloudFormation', 'vpc', 'securityGroups', 'octane'] as $option) {
             if ($this->$option !== null && $this->$option !== [] && $this->$option !== false) {
                 $config[$option] = $this->$option;
             }
