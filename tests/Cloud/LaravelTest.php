@@ -178,13 +178,16 @@ class LaravelTest extends BrefPhpTestCase
         $this->createFile('public/favicon.ico', '');
         $this->createFile('public/build/manifest.json', '{}');
         $this->createFile('public/build/assets/app.js', '');
+        // The link of `php artisan storage:link`
+        $this->createFile('storage/app/public/avatar.png', '');
+        symlink('../storage/app/public', $this->appDir . '/public/storage');
 
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
             new Laravel(name: 'website', php: '8.5');
             PHP);
 
-        // PHP files and .htaccess are not public files
+        // PHP files, .htaccess and symlinks are not public files
         self::assertSame([
             'build/*' => '/build',
             'favicon.ico' => '/favicon.ico',

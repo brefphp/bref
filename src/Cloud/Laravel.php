@@ -320,7 +320,7 @@ class Laravel
         $fileList = scandir($assetsPath);
         $fileList = array_filter(
             $fileList,
-            fn ($file) => ! in_array($file, ['.', '..', '.htaccess'], true) && ! preg_match('/\.php$/', $file) && ! is_link($file),
+            fn ($file) => ! in_array($file, ['.', '..', '.htaccess'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
         );
         if (empty($fileList)) {
             return $config;
