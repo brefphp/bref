@@ -5,6 +5,7 @@ namespace Bref\Event\Http;
 use Bref\Event\InvalidLambdaEvent;
 use Bref\Event\LambdaEvent;
 use Crwlr\QueryString\Query;
+use InvalidArgumentException;
 
 use function str_contains;
 use function str_starts_with;
@@ -41,6 +42,51 @@ final class HttpRequestEvent implements LambdaEvent
         $this->event = $event;
         $this->queryString = $this->extractQueryString();
         $this->headers = $this->extractHeaders();
+    }
+
+    /**
+     * The GET request that Bref sends to the application during the cold start (`BREF_WARMUP_URI`). It has
+     * the header `X-Bref-Warmup: 1`, which is removed from the requests of clients.
+     *
+     * `$uri` is a path (`/login?foo=bar`, the request has the host `localhost`) or an absolute URI
+     * (`https://example.com/login`), for applications that depend on the domain.
+     *
+     * @throws InvalidArgumentException
+     *
+     * @internal
+     */
+    public static function warmUp(string $uri): self
+    {
+        $parts = parse_url($uri);
+        $isPath = str_starts_with($uri, '/') && ! str_starts_with($uri, '//');
+        $isAbsolute = isset($parts['scheme'], $parts['host']) && in_array(strtolower($parts['scheme']), ['http', 'https'], true);
+        if ($parts === false || (! $isPath && ! $isAbsolute)) {
+            throw new InvalidArgumentException("the URI must be a path starting with `/` or an absolute http(s) URI, got `$uri`");
+        }
+        $host = $isAbsolute ? $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') : 'localhost';
+        $scheme = $isAbsolute ? strtolower($parts['scheme']) : 'https';
+        $path = $parts['path'] ?? '/';
+
+        $event = new self([
+            'version' => '2.0',
+            'rawPath' => $path,
+            'rawQueryString' => $parts['query'] ?? '',
+            'headers' => [
+                'host' => $host,
+                'x-forwarded-proto' => $scheme,
+                'user-agent' => 'Bref warm-up',
+            ],
+            'requestContext' => [
+                'domainName' => $host,
+                'http' => ['method' => 'GET', 'path' => $path, 'protocol' => 'HTTP/1.1', 'sourceIp' => '127.0.0.1'],
+                'requestId' => 'bref-warmup',
+            ],
+            'isBase64Encoded' => false,
+        ]);
+        // Added after the headers are extracted, which removes it
+        $event->headers['x-bref-warmup'] = ['1'];
+
+        return $event;
     }
 
     public function toArray(): array
