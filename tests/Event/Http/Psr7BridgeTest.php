@@ -232,24 +232,24 @@ class Psr7BridgeTest extends CommonHttpTest
     {
         $parts = array_map(fn (int $i) => ["field$i", 'value'], range(1, 1001));
 
-        [$request, $logs] = self::withErrorLog(fn () => self::multipartRequest($parts));
+        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
 
         self::assertCount(1000, $request->getParsedBody());
         self::assertArrayHasKey('field1000', $request->getParsedBody());
         self::assertArrayNotHasKey('field1001', $request->getParsedBody());
-        self::assertStringContainsString('Input variables exceeded 1000. To increase the limit change max_input_vars in php.ini.', $logs);
+        self::assertStringContainsString('Input variables exceeded 1000. To increase the limit change max_input_vars in php.ini.', $output);
     }
 
     public function test multipart files over max_file_uploads are ignored like PHP does()
     {
         $parts = array_map(fn (int $i) => ["file$i", 'content', "$i.txt"], range(1, 21));
 
-        [$request, $logs] = self::withErrorLog(fn () => self::multipartRequest($parts));
+        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
 
         self::assertCount(20, $request->getUploadedFiles());
         self::assertArrayHasKey('file20', $request->getUploadedFiles());
         self::assertArrayNotHasKey('file21', $request->getUploadedFiles());
-        self::assertStringContainsString('Maximum number of allowable file uploads has been exceeded', $logs);
+        self::assertStringContainsString('Maximum number of allowable file uploads has been exceeded (20). To increase the limit change max_file_uploads in php.ini.', $output);
     }
 
     public function test multipart bodies over the parts limit are ignored()
@@ -257,10 +257,10 @@ class Psr7BridgeTest extends CommonHttpTest
         // PHP's default limit: max_input_vars + max_file_uploads parts
         $parts = array_map(fn (int $i) => ["field$i", 'value'], range(1, 1021));
 
-        [$request, $logs] = self::withErrorLog(fn () => self::multipartRequest($parts));
+        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
 
         self::assertNull($request->getParsedBody());
-        self::assertStringContainsString('Multipart body parts limit exceeded 1020. To increase the limit change max_multipart_body_parts in php.ini.', $logs);
+        self::assertStringContainsString('Multipart body parts limit exceeded 1020. To increase the limit change max_multipart_body_parts in php.ini.', $output);
     }
 
     public function test uploaded files are deleted by the cleanup()
@@ -384,21 +384,18 @@ class Psr7BridgeTest extends CommonHttpTest
     }
 
     /**
-     * @return array{0: mixed, 1: string} The result of the callback and what it logged with error_log()
+     * @return array{0: mixed, 1: string} The result of the callback and what it printed
      */
-    private static function withErrorLog(callable $callback): array
+    private static function withOutput(callable $callback): array
     {
-        $logFile = tempnam(sys_get_temp_dir(), 'bref_test_log_');
-        $previousErrorLog = ini_set('error_log', $logFile);
+        ob_start();
         try {
             $result = $callback();
         } finally {
-            ini_set('error_log', (string) $previousErrorLog);
+            $output = (string) ob_get_clean();
         }
-        $logs = (string) file_get_contents($logFile);
-        unlink($logFile);
 
-        return [$result, $logs];
+        return [$result, $output];
     }
 
     /**

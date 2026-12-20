@@ -31,7 +31,7 @@ final class Psr7Bridge
     {
         $headers = $event->getHeaders();
 
-        [$files, $parsedBody] = self::parseBodyAndUploadedFiles($event);
+        [$files, $parsedBody] = self::parseBodyAndUploadedFiles($event, $context->getAwsRequestId());
         [$user, $password] = $event->getBasicAuthCredentials();
 
         $server = array_filter([
@@ -107,7 +107,7 @@ final class Psr7Bridge
     /**
      * @return array{0: array<array-key, mixed>, 1: array<array-key, mixed>|null} The uploaded files (UploadedFile instances, nested like the form keys) and the parsed body
      */
-    private static function parseBodyAndUploadedFiles(HttpRequestEvent $event): array
+    private static function parseBodyAndUploadedFiles(HttpRequestEvent $event, string $awsRequestId): array
     {
         $contentType = $event->getContentType();
         if ($contentType === null || $event->getMethod() !== 'POST') {
@@ -121,11 +121,11 @@ final class Psr7Bridge
         }
 
         try {
-            return self::parseMultipartBody($contentType, $event->getBody());
+            return self::parseMultipartBody($contentType, $event->getBody(), $awsRequestId);
         } catch (LimitExceededException) {
             // PHP keeps the parts under the limit, the parser cannot: the whole body is ignored
             $maxParts = self::maxMultipartBodyParts();
-            error_log("Multipart body parts limit exceeded $maxParts. To increase the limit change max_multipart_body_parts in php.ini.");
+            echo "$awsRequestId\tWARNING\tMultipart body parts limit exceeded $maxParts. To increase the limit change max_multipart_body_parts in php.ini.\n";
             return [[], null];
         } catch (LogicException) {
             // The parser throws on malformed bodies (empty form, missing boundary, truncated body…)
@@ -137,7 +137,7 @@ final class Psr7Bridge
     /**
      * @return array{0: array<array-key, mixed>, 1: array<array-key, mixed>|null} The uploaded files (UploadedFile instances, nested like the form keys) and the parsed body
      */
-    private static function parseMultipartBody(string $contentType, string $body): array
+    private static function parseMultipartBody(string $contentType, string $body, string $awsRequestId): array
     {
         // Use PHP's limit on the number of parts, not the parser's (1000 parts), which ignored larger forms
         // even with a higher `max_input_vars`
@@ -146,7 +146,7 @@ final class Psr7Bridge
         if (! $document->isMultiPart()) {
             return [[], null];
         }
-        // Like PHP, the fields over `max_input_vars` and the files over `max_file_uploads` are ignored, and logged.
+        // Like PHP, the fields over `max_input_vars` and the files over `max_file_uploads` are ignored, with a warning.
         // parse_str() would ignore the fields too, but with a warning that the application's error handler
         // could turn into an exception.
         $maxInputVars = (int) ini_get('max_input_vars');
@@ -182,10 +182,10 @@ final class Psr7Bridge
             }
         }
         if ($ignoredFields > 0) {
-            error_log("Input variables exceeded $maxInputVars. To increase the limit change max_input_vars in php.ini.");
+            echo "$awsRequestId\tWARNING\tInput variables exceeded $maxInputVars. To increase the limit change max_input_vars in php.ini.\n";
         }
         if ($ignoredFiles > 0) {
-            error_log('Maximum number of allowable file uploads has been exceeded');
+            echo "$awsRequestId\tWARNING\tMaximum number of allowable file uploads has been exceeded ($maxFileUploads). To increase the limit change max_file_uploads in php.ini.\n";
         }
 
         // All the keys are parsed in one go, in order, with parse_str: the same way PHP does natively.
