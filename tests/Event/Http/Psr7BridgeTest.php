@@ -8,6 +8,7 @@ use Bref\Event\Http\Psr7Bridge;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
+use Symfony\Component\Process\Process;
 
 use function assert;
 
@@ -228,6 +229,83 @@ class Psr7BridgeTest extends CommonHttpTest
         ], self::clientFilenames($request->getUploadedFiles()));
     }
 
+    public function test multipart fields over max_input_vars are ignored like PHP does()
+    {
+        $parts = array_map(fn (int $i) => ["field$i", 'value'], range(1, 1001));
+
+        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+
+        self::assertCount(1000, $request->getParsedBody());
+        self::assertArrayHasKey('field1000', $request->getParsedBody());
+        self::assertArrayNotHasKey('field1001', $request->getParsedBody());
+        self::assertStringContainsString('Input variables exceeded 1000. To increase the limit change max_input_vars in php.ini.', $output);
+    }
+
+    public function test multipart files over max_file_uploads are ignored like PHP does()
+    {
+        $parts = array_map(fn (int $i) => ["file$i", 'content', "$i.txt"], range(1, 21));
+
+        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+
+        self::assertCount(20, $request->getUploadedFiles());
+        self::assertArrayHasKey('file20', $request->getUploadedFiles());
+        self::assertArrayNotHasKey('file21', $request->getUploadedFiles());
+        self::assertStringContainsString('Maximum number of allowable file uploads has been exceeded (20). To increase the limit change max_file_uploads in php.ini.', $output);
+    }
+
+    public function test multipart bodies over the parts limit are ignored()
+    {
+        // PHP's default limit: max_input_vars + max_file_uploads parts
+        $parts = array_map(fn (int $i) => ["field$i", 'value'], range(1, 1021));
+
+        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+
+        self::assertNull($request->getParsedBody());
+        self::assertStringContainsString('Multipart body parts limit exceeded 1020. To increase the limit change max_multipart_body_parts in php.ini.', $output);
+    }
+
+    public function test empty file inputs do not count toward max_file_uploads like PHP does()
+    {
+        $parts = array_map(fn (int $i) => ["empty$i", '', ''], range(1, 21));
+        $parts[] = ['file', 'content', 'file.txt'];
+
+        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+
+        self::assertCount(22, $request->getUploadedFiles());
+        self::assertSame('content', $request->getUploadedFiles()['file']->getStream()->getContents());
+        self::assertSame('', $output);
+    }
+
+    public function test the multipart parts limit follows max_multipart_body_parts()
+    {
+        // `max_multipart_body_parts` can only be set in php.ini, so the request is converted in another PHP process
+        $code = <<<'PHP'
+            require 'vendor/autoload.php';
+            $body = '';
+            foreach ($argv as $i => $name) {
+                if ($i > 0) {
+                    $body .= "--testBoundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\nvalue\r\n";
+                }
+            }
+            $request = Bref\Event\Http\Psr7Bridge::convertRequest(new Bref\Event\Http\HttpRequestEvent([
+                'httpMethod' => 'POST',
+                'headers' => ['Content-Type' => 'multipart/form-data; boundary=testBoundary'],
+                'body' => $body . "--testBoundary--\r\n",
+            ]), Bref\Context\Context::fake());
+            echo json_encode($request->getParsedBody());
+            PHP;
+        $convert = function (string ...$names) use ($code): string {
+            $process = new Process([PHP_BINARY, '-d', 'max_multipart_body_parts=3', '-r', $code, '--', ...$names], dirname(__DIR__, 3));
+            $process->mustRun();
+            return $process->getOutput();
+        };
+
+        self::assertSame('{"a":"value","b":"value","c":"value"}', $convert('a', 'b', 'c'));
+        $output = $convert('a', 'b', 'c', 'd');
+        self::assertStringContainsString('Multipart body parts limit exceeded 3. To increase the limit change max_multipart_body_parts in php.ini.', $output);
+        self::assertStringEndsWith('null', $output);
+    }
+
     public function test uploaded files are deleted by the cleanup()
     {
         $event = new HttpRequestEvent([
@@ -346,6 +424,21 @@ class Psr7BridgeTest extends CommonHttpTest
         ]);
 
         return Psr7Bridge::convertRequest($event, Context::fake());
+    }
+
+    /**
+     * @return array{0: mixed, 1: string} The result of the callback and what it printed
+     */
+    private static function withOutput(callable $callback): array
+    {
+        ob_start();
+        try {
+            $result = $callback();
+        } finally {
+            $output = (string) ob_get_clean();
+        }
+
+        return [$result, $output];
     }
 
     /**

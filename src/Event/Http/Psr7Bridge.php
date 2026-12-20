@@ -10,7 +10,9 @@ use Nyholm\Psr7\UploadedFile;
 use Nyholm\Psr7\Uri;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Riverline\MultiPartParser\LimitExceededException;
 use Riverline\MultiPartParser\Part;
+use Riverline\MultiPartParser\StreamedPart;
 use RuntimeException;
 
 use function str_starts_with;
@@ -29,7 +31,7 @@ final class Psr7Bridge
     {
         $headers = $event->getHeaders();
 
-        [$files, $parsedBody] = self::parseBodyAndUploadedFiles($event);
+        [$files, $parsedBody] = self::parseBodyAndUploadedFiles($event, $context->getAwsRequestId());
         [$user, $password] = $event->getBasicAuthCredentials();
 
         $server = array_filter([
@@ -105,7 +107,7 @@ final class Psr7Bridge
     /**
      * @return array{0: array<array-key, mixed>, 1: array<array-key, mixed>|null} The uploaded files (UploadedFile instances, nested like the form keys) and the parsed body
      */
-    private static function parseBodyAndUploadedFiles(HttpRequestEvent $event): array
+    private static function parseBodyAndUploadedFiles(HttpRequestEvent $event, string $awsRequestId): array
     {
         $contentType = $event->getContentType();
         if ($contentType === null || $event->getMethod() !== 'POST') {
@@ -119,7 +121,12 @@ final class Psr7Bridge
         }
 
         try {
-            return self::parseMultipartBody($contentType, $event->getBody());
+            return self::parseMultipartBody($contentType, $event->getBody(), $awsRequestId);
+        } catch (LimitExceededException) {
+            // PHP keeps the parts under the limit, the parser cannot: the whole body is ignored
+            $maxParts = self::maxMultipartBodyParts();
+            echo "$awsRequestId\tWARNING\tMultipart body parts limit exceeded $maxParts. To increase the limit change max_multipart_body_parts in php.ini.\n";
+            return [[], null];
         } catch (LogicException) {
             // The parser throws on malformed bodies (empty form, missing boundary, truncated body…)
             // PHP ignores these instead of failing the request, so we do the same
@@ -130,15 +137,26 @@ final class Psr7Bridge
     /**
      * @return array{0: array<array-key, mixed>, 1: array<array-key, mixed>|null} The uploaded files (UploadedFile instances, nested like the form keys) and the parsed body
      */
-    private static function parseMultipartBody(string $contentType, string $body): array
+    private static function parseMultipartBody(string $contentType, string $body, string $awsRequestId): array
     {
+        // Use PHP's limit on the number of parts, not the parser's (1000 parts), which ignored larger forms
+        // even with a higher `max_input_vars`
+        StreamedPart::setMaxParts(self::maxMultipartBodyParts());
         $document = new Part("Content-type: $contentType\r\n\r\n" . $body);
         if (! $document->isMultiPart()) {
             return [[], null];
         }
+        // Like PHP, the fields over `max_input_vars` and the files over `max_file_uploads` are ignored, with a warning.
+        // parse_str() would ignore the fields too, but with a warning that the application's error handler
+        // could turn into an exception.
+        $maxInputVars = (int) ini_get('max_input_vars');
+        $maxFileUploads = (int) ini_get('max_file_uploads');
         $fields = [];
         $fileFields = [];
         $uploadedFiles = [];
+        $fileUploads = 0;
+        $ignoredFields = 0;
+        $ignoredFiles = 0;
         foreach ($document->getParts() as $part) {
             $name = $part->getName();
             // PHP ignores parts without a name, so we do the same
@@ -146,6 +164,14 @@ final class Psr7Bridge
                 continue;
             }
             if ($part->isFile()) {
+                // Like PHP, empty file inputs (no file selected) do not count toward `max_file_uploads`
+                if ($part->getFileName() !== '') {
+                    if ($fileUploads >= $maxFileUploads) {
+                        $ignoredFiles++;
+                        continue;
+                    }
+                    $fileUploads++;
+                }
                 $tmpPath = tempnam(sys_get_temp_dir(), self::UPLOADED_FILES_PREFIX);
                 if ($tmpPath === false) {
                     throw new RuntimeException('Unable to create a temporary directory');
@@ -154,9 +180,17 @@ final class Psr7Bridge
                 // The value stands for the file until the keys are parsed below
                 $fileFields[] = urlencode($name) . '=' . count($uploadedFiles);
                 $uploadedFiles[] = new UploadedFile($tmpPath, filesize($tmpPath), UPLOAD_ERR_OK, $part->getFileName(), $part->getMimeType());
+            } elseif (count($fields) >= $maxInputVars) {
+                $ignoredFields++;
             } else {
                 $fields[] = urlencode($name) . '=' . urlencode($part->getBody());
             }
+        }
+        if ($ignoredFields > 0) {
+            echo "$awsRequestId\tWARNING\tInput variables exceeded $maxInputVars. To increase the limit change max_input_vars in php.ini.\n";
+        }
+        if ($ignoredFiles > 0) {
+            echo "$awsRequestId\tWARNING\tMaximum number of allowable file uploads has been exceeded ($maxFileUploads). To increase the limit change max_file_uploads in php.ini.\n";
         }
 
         // All the keys are parsed in one go, in order, with parse_str: the same way PHP does natively.
@@ -175,6 +209,17 @@ final class Psr7Bridge
             });
         }
         return [$files, $parsedBody];
+    }
+
+    private static function maxMultipartBodyParts(): int
+    {
+        $maxParts = ini_get('max_multipart_body_parts');
+        // The default, -1, means `max_input_vars` + `max_file_uploads` (the setting does not exist before PHP 8.2.3)
+        if ($maxParts === false || (int) $maxParts < 0) {
+            return (int) ini_get('max_input_vars') + (int) ini_get('max_file_uploads');
+        }
+
+        return (int) $maxParts;
     }
 
     /**
