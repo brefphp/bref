@@ -8,6 +8,7 @@ use Bref\Event\Http\Psr7Bridge;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
+use Symfony\Component\Process\Process;
 
 use function assert;
 
@@ -261,6 +262,48 @@ class Psr7BridgeTest extends CommonHttpTest
 
         self::assertNull($request->getParsedBody());
         self::assertStringContainsString('Multipart body parts limit exceeded 1020. To increase the limit change max_multipart_body_parts in php.ini.', $output);
+    }
+
+    public function test empty file inputs do not count toward max_file_uploads like PHP does()
+    {
+        $parts = array_map(fn (int $i) => ["empty$i", '', ''], range(1, 21));
+        $parts[] = ['file', 'content', 'file.txt'];
+
+        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+
+        self::assertCount(22, $request->getUploadedFiles());
+        self::assertSame('content', $request->getUploadedFiles()['file']->getStream()->getContents());
+        self::assertSame('', $output);
+    }
+
+    public function test the multipart parts limit follows max_multipart_body_parts()
+    {
+        // `max_multipart_body_parts` can only be set in php.ini, so the request is converted in another PHP process
+        $code = <<<'PHP'
+            require 'vendor/autoload.php';
+            $body = '';
+            foreach ($argv as $i => $name) {
+                if ($i > 0) {
+                    $body .= "--testBoundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\nvalue\r\n";
+                }
+            }
+            $request = Bref\Event\Http\Psr7Bridge::convertRequest(new Bref\Event\Http\HttpRequestEvent([
+                'httpMethod' => 'POST',
+                'headers' => ['Content-Type' => 'multipart/form-data; boundary=testBoundary'],
+                'body' => $body . "--testBoundary--\r\n",
+            ]), Bref\Context\Context::fake());
+            echo json_encode($request->getParsedBody());
+            PHP;
+        $convert = function (string ...$names) use ($code): string {
+            $process = new Process([PHP_BINARY, '-d', 'max_multipart_body_parts=3', '-r', $code, '--', ...$names], dirname(__DIR__, 3));
+            $process->mustRun();
+            return $process->getOutput();
+        };
+
+        self::assertSame('{"a":"value","b":"value","c":"value"}', $convert('a', 'b', 'c'));
+        $output = $convert('a', 'b', 'c', 'd');
+        self::assertStringContainsString('Multipart body parts limit exceeded 3. To increase the limit change max_multipart_body_parts in php.ini.', $output);
+        self::assertStringEndsWith('null', $output);
     }
 
     public function test uploaded files are deleted by the cleanup()

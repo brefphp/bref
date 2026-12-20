@@ -154,6 +154,7 @@ final class Psr7Bridge
         $fields = [];
         $fileFields = [];
         $uploadedFiles = [];
+        $fileUploads = 0;
         $ignoredFields = 0;
         $ignoredFiles = 0;
         foreach ($document->getParts() as $part) {
@@ -163,9 +164,13 @@ final class Psr7Bridge
                 continue;
             }
             if ($part->isFile()) {
-                if (count($uploadedFiles) >= $maxFileUploads) {
-                    $ignoredFiles++;
-                    continue;
+                // Like PHP, empty file inputs (no file selected) do not count toward `max_file_uploads`
+                if ($part->getFileName() !== '') {
+                    if ($fileUploads >= $maxFileUploads) {
+                        $ignoredFiles++;
+                        continue;
+                    }
+                    $fileUploads++;
                 }
                 $tmpPath = tempnam(sys_get_temp_dir(), self::UPLOADED_FILES_PREFIX);
                 if ($tmpPath === false) {
