@@ -151,6 +151,7 @@ final class Psr7Bridge
         // could turn into an exception.
         $maxInputVars = (int) ini_get('max_input_vars');
         $maxFileUploads = (int) ini_get('max_file_uploads');
+        $fileUploadsEnabled = (bool) ini_get('file_uploads');
         $fields = [];
         $fileFields = [];
         $uploadedFiles = [];
@@ -164,6 +165,10 @@ final class Psr7Bridge
                 continue;
             }
             if ($part->isFile()) {
+                // Like PHP, the files are ignored when uploads are disabled
+                if (! $fileUploadsEnabled) {
+                    continue;
+                }
                 // Like PHP, empty file inputs (no file selected) do not count toward `max_file_uploads`
                 if ($part->getFileName() !== '') {
                     if ($fileUploads >= $maxFileUploads) {
