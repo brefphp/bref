@@ -306,6 +306,26 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertStringEndsWith('null', $output);
     }
 
+    public function test files are ignored when file_uploads is disabled like PHP does()
+    {
+        // `file_uploads` can only be set in php.ini, so the request is converted in another PHP process
+        $code = <<<'PHP'
+            require 'vendor/autoload.php';
+            $request = Bref\Event\Http\Psr7Bridge::convertRequest(new Bref\Event\Http\HttpRequestEvent([
+                'httpMethod' => 'POST',
+                'headers' => ['Content-Type' => 'multipart/form-data; boundary=testBoundary'],
+                'body' => "--testBoundary\r\nContent-Disposition: form-data; name=\"foo\"\r\n\r\nbar\r\n"
+                    . "--testBoundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"file.txt\"\r\n\r\ncontent\r\n"
+                    . "--testBoundary--\r\n",
+            ]), Bref\Context\Context::fake());
+            echo json_encode([$request->getParsedBody(), count($request->getUploadedFiles())]);
+            PHP;
+        $process = new Process([PHP_BINARY, '-d', 'file_uploads=0', '-r', $code], dirname(__DIR__, 3));
+        $process->mustRun();
+
+        self::assertSame('[{"foo":"bar"},0]', $process->getOutput());
+    }
+
     public function test uploaded files are deleted by the cleanup()
     {
         $event = new HttpRequestEvent([
