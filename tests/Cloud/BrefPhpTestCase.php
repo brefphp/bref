@@ -52,8 +52,8 @@ abstract class BrefPhpTestCase extends TestCase
     /**
      * Runs a `bref.php` file and returns the configuration it prints.
      *
-     * @param string                $code The content of `bref.php`, where `Cloud` and `Laravel` are imported.
-     * @param array<string, string> $env  Environment variables, e.g. those set by the `bref` CLI (`BREF_CLI_ENV`).
+     * @param string                      $code The content of `bref.php`, where `Cloud` and `Laravel` are imported.
+     * @param array<string, string|false> $env  Environment variables, e.g. those set by the `bref` CLI: `BREF_CLI_ENV`, `dev` by default, `false` unsets it.
      */
     protected function brefPhp(string $code, array $env = []): array
     {
@@ -66,9 +66,9 @@ abstract class BrefPhpTestCase extends TestCase
     /**
      * Asserts that a `bref.php` file fails with an error, and returns everything it printed.
      */
-    protected function assertBrefPhpFails(string $code, string $expectedError): string
+    protected function assertBrefPhpFails(string $code, string $expectedError, array $env = []): string
     {
-        $process = $this->runBrefPhp($code);
+        $process = $this->runBrefPhp($code, $env);
         self::assertNotSame(0, $process->getExitCode());
         $output = $process->getOutput() . $process->getErrorOutput();
         self::assertStringContainsString($expectedError, $output);
@@ -115,8 +115,8 @@ abstract class BrefPhpTestCase extends TestCase
         $this->createFile('bref.php', "<?php\n\nrequire " . var_export($autoloader, true) . ";\n\nuse Bref\\Cloud;\nuse Bref\\Cloud\\Laravel;\n\n$code\n");
 
         $process = new Process([PHP_BINARY, 'bref.php'], $this->appDir, [
-            // Unset the variables of the CLI that could be set in the environment of the tests
-            'BREF_CLI_ENV' => false,
+            'BREF_CLI_ENV' => 'dev',
+            // Could be set in the environment of the tests
             'BREF_CLI_TEAM' => false,
             ...$env,
         ]);

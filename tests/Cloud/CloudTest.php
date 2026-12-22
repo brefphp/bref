@@ -60,6 +60,32 @@ class CloudTest extends BrefPhpTestCase
         self::assertSame('production', $config['apps'][0]['variables']['APP_ENV']);
     }
 
+    public function test the default environment is used without the env option of the CLI()
+    {
+        $code = <<<'PHP'
+            Cloud::team('acme');
+            Cloud::defaultEnvironment('staging');
+            new Laravel(name: 'website', php: '8.5');
+            PHP;
+
+        $config = $this->brefPhp($code, ['BREF_CLI_ENV' => false]);
+        self::assertSame('staging', $config['environment']);
+        self::assertSame('staging', $config['apps'][0]['variables']['APP_ENV']);
+
+        self::assertSame('prod', $this->brefPhp($code, ['BREF_CLI_ENV' => 'prod'])['environment']);
+    }
+
+    public function test the environment is required()
+    {
+        foreach ([false, ''] as $environment) {
+            $this->assertBrefPhpFails(
+                "Cloud::team('acme'); new Laravel(name: 'website', php: '8.5');",
+                'The environment must be set: use the `--env` option',
+                ['BREF_CLI_ENV' => $environment],
+            );
+        }
+    }
+
     public function test each package has a unique reference()
     {
         $config = $this->brefPhp(<<<'PHP'
