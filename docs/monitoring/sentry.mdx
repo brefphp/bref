@@ -1,0 +1,72 @@
+---
+title: Sentry
+description: "Track the errors and performance of PHP applications on AWS Lambda with Sentry and Bref."
+---
+
+import { Tabs } from '../../../src/components/Tabs';
+
+# Sentry
+
+[Sentry](https://sentry.io) is an error tracking and performance monitoring service. The [`sentry/sentry-bref`](https://github.com/getsentry/sentry-bref) package is its official integration for Bref. It adds to the Sentry SDK for PHP, Laravel or Symfony:
+
+- Lambda errors that happen outside of PHP-FPM, for example timeouts
+- exceptions and transactions in event handlers (SQS, EventBridge, S3…)
+- cold starts in transactions
+- AWS SDK calls, as spans and breadcrumbs
+
+## Installation
+
+First, set up Sentry in your application by following Sentry's guide for [Laravel](https://docs.sentry.io/platforms/php/guides/laravel/), [Symfony](https://docs.sentry.io/platforms/php/guides/symfony/) or [PHP](https://docs.sentry.io/platforms/php/).
+
+Then install the Bref integration:
+
+```bash
+composer require sentry/sentry-bref
+```
+
+- **Laravel**: there is nothing else to install.
+- **Symfony**: register the bundle:
+
+    ```php filename="config/bundles.php"
+    return [
+        // ...
+        Sentry\Bref\Symfony\BrefSentryBundle::class => ['all' => true],
+    ];
+    ```
+
+- **Other frameworks**: add the `Sentry\Bref\Psr15\BrefSentryMiddleware` PSR-15 middleware to your HTTP middleware stack.
+
+## Configuration
+
+Set the DSN of your Sentry project in `serverless.yml`:
+
+```yml filename="serverless.yml"
+provider:
+    # ...
+    environment:
+        # SENTRY_LARAVEL_DSN for Laravel
+        SENTRY_DSN: https://<key>@o<organization-id>.ingest.sentry.io/<project-id>
+```
+
+Transactions, cold starts and AWS SDK calls are only sent to Sentry if [tracing](https://docs.sentry.io/platforms/php/guides/bref/tracing/) is enabled.
+
+## Testing the integration
+
+Deploy the application, then send a test event with the `sentry:test` command (Laravel and Symfony):
+
+<Tabs items={['Bref Cloud', 'Serverless CLI']}>
+    <Tabs.Tab>
+        ```bash
+        bref command "sentry:test"
+        ```
+    </Tabs.Tab>
+    <Tabs.Tab>
+        ```bash
+        serverless bref:cli --args="sentry:test"
+        ```
+    </Tabs.Tab>
+</Tabs>
+
+The event in Sentry contains the details of the Lambda function and a link to the CloudWatch logs of the invocation.
+
+[Read the complete documentation on sentry.io](https://docs.sentry.io/platforms/php/guides/bref/).

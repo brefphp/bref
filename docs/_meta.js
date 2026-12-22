@@ -32,10 +32,6 @@ export default {
   "community": "",
   "case-studies": "",
   "upgrading": "Upgrading",
-  "sentry": {
-    "title": "Sentry integration",
-    "href": "https://docs.sentry.io/platforms/php/guides/bref/"
-  },
   "xray": {
     "title": "X-Ray integration",
     "href": "/xray"
