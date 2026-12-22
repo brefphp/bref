@@ -140,6 +140,6 @@ class TidewaysTest extends RuntimeTestCase
 
     private function loadExtension(): void
     {
-        require_once __DIR__ . '/TidewaysProfiler.php';
+        require_once __DIR__ . '/Tideways/Profiler.php';
     }
 }
