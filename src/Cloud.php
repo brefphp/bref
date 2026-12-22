@@ -138,6 +138,11 @@ class Cloud
      */
     public function __destruct()
     {
+        // `bref.php` failed, e.g. with an exception: PHP already reported the error, do not hide it with the configuration or another error
+        if ((error_get_last()['type'] ?? null) === E_ERROR) {
+            return;
+        }
+
         echo json_encode(self::toArray(), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT) . PHP_EOL;
     }
 }

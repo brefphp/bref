@@ -64,13 +64,16 @@ abstract class BrefPhpTestCase extends TestCase
     }
 
     /**
-     * Asserts that a `bref.php` file fails with an error.
+     * Asserts that a `bref.php` file fails with an error, and returns everything it printed.
      */
-    protected function assertBrefPhpFails(string $code, string $expectedError): void
+    protected function assertBrefPhpFails(string $code, string $expectedError): string
     {
         $process = $this->runBrefPhp($code);
         self::assertNotSame(0, $process->getExitCode());
-        self::assertStringContainsString($expectedError, $process->getOutput() . $process->getErrorOutput());
+        $output = $process->getOutput() . $process->getErrorOutput();
+        self::assertStringContainsString($expectedError, $output);
+
+        return $output;
     }
 
     /**
