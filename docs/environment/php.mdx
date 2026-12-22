@@ -2,6 +2,8 @@
 description: "Configure PHP versions, extensions and options for your serverless application using Bref."
 ---
 
+import Image from 'next/image';
+import tidewaysLogo from '../monitoring/tideways-logo.svg';
 
 # Configuring PHP
 
@@ -127,6 +129,7 @@ The following extensions are installed in Bref runtimes, but disabled by default
 - **[pdo_dblib](https://www.php.net/manual/en/ref.pdo-dblib.php)** - PDO driver for SQL Server and Sybase, through FreeTDS. Connect with a `dblib:` DSN.
 - **[Redis](https://github.com/phpredis/phpredis)** - A PHP extension for interfacing with Redis.
 - **[soap](https://www.php.net/manual/en/book.soap.php)** - SOAP client and server for PHP
+- **[tideways](/docs/monitoring/tideways)** - Monitoring, profiling and error tracking with Tideways, see [below](#tideways).
 
 You can enable these extensions by loading them in `php/conf.d/php.ini` (as mentioned in [the section above](#phpini)), for example:
 
@@ -140,6 +143,7 @@ extension=imagick
 extension=pdo_dblib
 extension=redis
 extension=soap
+extension=tideways
 ```
 
 #### ds
@@ -148,6 +152,15 @@ The ds extension is installed in its two major versions, which have different AP
 
 - `extension=ds1` for ds 1.x, available up to PHP 8.5,
 - `extension=ds2` for ds 2.x.
+
+#### tideways
+
+<div className="mt-4 flex flex-wrap items-center gap-4">
+    <a href="https://tideways.com/?ref=bref"><Image src={tidewaysLogo} alt="Tideways" className="h-8 w-auto" /></a>
+    <a href="/vendor-sponsorship" className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">Vendor sponsor</a>
+</div>
+
+The Tideways extension also needs an API key and a Tideways daemon: [read the Tideways guide](/docs/monitoring/tideways).
 
 ### Extra extensions
 
@@ -164,7 +177,7 @@ The most popular extra extensions are:
 - **[ldap](https://github.com/brefphp/extra-php-extensions/tree/master/layers/ldap)** - LDAP directory access
 - **[xdebug](https://github.com/brefphp/extra-php-extensions/tree/master/layers/xdebug)** - debugging and profiling
 - **[pcov](https://github.com/brefphp/extra-php-extensions/tree/master/layers/pcov)** - code coverage
-- **[blackfire](https://github.com/brefphp/extra-php-extensions/tree/master/layers/blackfire)**, **[tideways](https://github.com/brefphp/extra-php-extensions/tree/master/layers/tideways)**, **[datadog](https://github.com/brefphp/extra-php-extensions/tree/master/layers/datadog)**, **[newrelic](https://github.com/brefphp/extra-php-extensions/tree/master/layers/newrelic)** - APM and profiling agents
+- **[blackfire](https://github.com/brefphp/extra-php-extensions/tree/master/layers/blackfire)**, **[datadog](https://github.com/brefphp/extra-php-extensions/tree/master/layers/datadog)**, **[newrelic](https://github.com/brefphp/extra-php-extensions/tree/master/layers/newrelic)** - APM and profiling agents
 
 And many more: [see the full list of extra extensions](https://github.com/brefphp/extra-php-extensions#available-layers). Contributions to add more PHP extensions are welcome.
 

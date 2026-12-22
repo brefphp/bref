@@ -46,34 +46,11 @@ Once the daemon has started, copy its "Private IP DNS name", we will use it to c
 
 ## Setting up the PHP application
 
-First, let's install the Tideways PHP extension (it is distributed via the Bref extra extensions):
+The Tideways PHP extension is included in Bref runtimes, disabled by default. Enable it in `php/conf.d/php.ini`:
 
-```bash
-composer require bref/extra-php-extensions
+```ini filename="php/conf.d/php.ini"
+extension=tideways
 ```
-
-Edit `serverless.yml` to add the plugin:
-
-```yml
-plugins:
-    - ./vendor/bref/bref
-    # Add this line:
-    - ./vendor/bref/extra-php-extensions
-```
-
-Edit all your functions to add the Tideways extension layer:
-
-```yml
-functions:
-    my-function:
-        handler: index.php
-        runtime: php-84-fpm
-        layers:
-            # Add this line:
-            - ${bref-extra:tideways-php-84}
-```
-
-> Make sure to use the same PHP version as the one for the PHP layer.
 
 Next, we can configure the Tideways extension via environment variables:
 
@@ -92,7 +69,7 @@ provider:
         TIDEWAYS_CONNECTION: 'tcp://<daemon-private-domain-name>:9135'
         # 10% sample rate for the example, adjust to your needs
         # https://support.tideways.com/documentation/setup/configuration/sampling.html
-        TIDEWAYS_SAMPLERATE: 10
+        TIDEWAYS_TRACE_SAMPLE_RATE: 10
 ```
 
 > **Note**:
