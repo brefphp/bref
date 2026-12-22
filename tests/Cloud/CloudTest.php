@@ -60,6 +60,42 @@ class CloudTest extends BrefPhpTestCase
         self::assertSame('production', $config['apps'][0]['variables']['APP_ENV']);
     }
 
+    public function test the default environment is used without the env option of the CLI()
+    {
+        $code = <<<'PHP'
+            Cloud::team('acme');
+            Cloud::defaultEnvironment('staging');
+            new Laravel(name: 'website', php: '8.5');
+            PHP;
+
+        $config = $this->brefPhp($code, ['BREF_CLI_ENV' => false]);
+        self::assertSame('staging', $config['environment']);
+        self::assertSame('staging', $config['apps'][0]['variables']['APP_ENV']);
+
+        self::assertSame('prod', $this->brefPhp($code, ['BREF_CLI_ENV' => 'prod'])['environment']);
+    }
+
+    public function test the environment is dev by default()
+    {
+        foreach ([false, ''] as $environment) {
+            $config = $this->brefPhp("Cloud::team('acme'); new Laravel(name: 'website', php: '8.5');", ['BREF_CLI_ENV' => $environment]);
+
+            self::assertSame('dev', $config['environment']);
+        }
+    }
+
+    public function test the default environment must be set before it is used()
+    {
+        // With the env option too: the same file must work without it
+        foreach ([false, 'prod'] as $environment) {
+            $this->assertBrefPhpFails(
+                "Cloud::team('acme'); new Laravel(name: 'website', php: '8.5'); Cloud::defaultEnvironment('staging');",
+                'The default environment must be set first',
+                ['BREF_CLI_ENV' => $environment],
+            );
+        }
+    }
+
     public function test each package has a unique reference()
     {
         $config = $this->brefPhp(<<<'PHP'

@@ -12,6 +12,7 @@ class Cloud
 
     private static string $team;
     private static string $environment;
+    private static string $defaultEnvironment = 'dev';
     private static array $apps = [];
     /** @var array<string, array{path: string, patterns: string[]}> */
     private static array $packages = [];
@@ -39,17 +40,33 @@ class Cloud
     }
 
     /**
-     * Get the app's environment.
+     * Get the app's environment: the `--env` option of the CLI, or else the default environment (`dev` unless
+     * `defaultEnvironment()` sets another one).
      */
     public static function environment(): string
     {
         self::init();
 
         if (! isset(self::$environment)) {
-            self::$environment = $_SERVER['BREF_CLI_ENV'] ?? 'dev';
+            $environment = $_SERVER['BREF_CLI_ENV'] ?? '';
+            self::$environment = $environment === '' ? self::$defaultEnvironment : $environment;
         }
 
         return self::$environment;
+    }
+
+    /**
+     * Set the environment to use when the `--env` option is not set, e.g. `Cloud::defaultEnvironment('prod')`.
+     * Call it before creating the app.
+     */
+    public static function defaultEnvironment(string $environment): void
+    {
+        self::init();
+
+        if (isset(self::$environment)) {
+            throw new RuntimeException('The default environment must be set first: call `Bref\Cloud::defaultEnvironment(...)` before creating the app and before `Bref\Cloud::environment()`');
+        }
+        self::$defaultEnvironment = $environment;
     }
 
     /**
