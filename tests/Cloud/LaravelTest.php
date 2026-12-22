@@ -27,6 +27,10 @@ class LaravelTest extends BrefPhpTestCase
                     '!node_modules/**',
                     '!public/build/**',
                     'public/build/manifest.json',
+                    'public/build/fonts-manifest.json',
+                    'public/build/assets',
+                    'public/build/assets/fonts-*.css',
+                    '!public/hot',
                     '!public/storage/**',
                     '!resources/assets/**',
                     '!resources/js/**',
@@ -51,7 +55,7 @@ class LaravelTest extends BrefPhpTestCase
             'healthChecks' => false,
             'assets' => [
                 'path' => realpath($this->appDir . '/public'),
-                'patterns' => ['**', '!*.php', '!.htaccess', 'hot', '!storage'],
+                'patterns' => ['**', '!*.php', '!.htaccess', '!hot', '!storage'],
             ],
             'routing' => [
                 'robots.txt' => '/robots.txt',
@@ -175,6 +179,7 @@ class LaravelTest extends BrefPhpTestCase
     public function test the public files are served by the CDN()
     {
         $this->createFile('public/.htaccess', '');
+        $this->createFile('public/hot', 'http://localhost:5173');
         $this->createFile('public/favicon.ico', '');
         $this->createFile('public/build/manifest.json', '{}');
         $this->createFile('public/build/assets/app.js', '');
@@ -187,7 +192,7 @@ class LaravelTest extends BrefPhpTestCase
             new Laravel(name: 'website', php: '8.5');
             PHP);
 
-        // PHP files, .htaccess and symlinks are not public files
+        // PHP files, .htaccess, the hot file of Vite and symlinks are not public files
         self::assertSame([
             'build/*' => '/build',
             'favicon.ico' => '/favicon.ico',
