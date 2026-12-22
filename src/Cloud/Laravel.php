@@ -19,9 +19,15 @@ class Laravel
         '!.serverless/**',
         '!database/*.sqlite',
         '!node_modules/**',
-        // Exclude assets except for the manifest file
+        // Exclude assets except for the files that Laravel reads: the manifests, and the CSS of the fonts that `@fonts` inlines
         '!public/build/**',
         'public/build/manifest.json',
+        'public/build/fonts-manifest.json',
+        // The directory itself must be included for the pattern below to apply
+        'public/build/assets',
+        'public/build/assets/fonts-*.css',
+        // With this file, Laravel loads the assets from the Vite development server
+        '!public/hot',
         '!public/storage/**',
         '!resources/assets/**',
         '!resources/js/**',
@@ -317,10 +323,11 @@ class Laravel
         // - PHP files
         // - symlinks (e.g. public/storage)
         // - .htaccess
+        // - hot (created by the Vite development server)
         $fileList = scandir($assetsPath);
         $fileList = array_filter(
             $fileList,
-            fn ($file) => ! in_array($file, ['.', '..', '.htaccess'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
+            fn ($file) => ! in_array($file, ['.', '..', '.htaccess', 'hot'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
         );
         if (empty($fileList)) {
             return $config;
@@ -330,7 +337,7 @@ class Laravel
             '**',
             '!*.php',
             '!.htaccess',
-            'hot',
+            '!hot',
             // Ignore the public storage symlink
             '!storage',
         ]);

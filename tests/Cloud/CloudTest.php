@@ -28,6 +28,20 @@ class CloudTest extends BrefPhpTestCase
         );
     }
 
+    public function test only the error is printed when bref php fails()
+    {
+        // Before and after the configuration is valid
+        foreach (['Cloud::environment();', "Cloud::team('acme');"] as $start) {
+            $output = $this->assertBrefPhpFails(
+                "$start throw new \\RuntimeException('Deploy with --env=prod');",
+                'Deploy with --env=prod',
+            );
+
+            self::assertStringNotContainsString('A Bref Cloud team must be set first', $output);
+            self::assertStringNotContainsString('"team"', $output);
+        }
+    }
+
     public function test the team of the CLI takes precedence()
     {
         $config = $this->brefPhp("Cloud::team('acme');", ['BREF_CLI_TEAM' => 'other-team']);
