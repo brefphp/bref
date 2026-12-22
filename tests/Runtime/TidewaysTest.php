@@ -25,6 +25,7 @@ class TidewaysTest extends RuntimeTestCase
         putenv('BREF_TIDEWAYS_DAEMON');
         if (class_exists(Profiler::class, false)) {
             Profiler::$calls = [];
+            Profiler::$transactionName = null;
         }
         parent::tearDown();
     }
@@ -62,6 +63,19 @@ class TidewaysTest extends RuntimeTestCase
         $this->runtime->processNextEvent(fn () => 'ok');
 
         $this->assertSame(['start', 'setTransactionName(handler.php)', 'stop'], Profiler::$calls);
+    }
+
+    public function test the name given by Tideways is kept()
+    {
+        $this->loadExtension();
+        Tideways::register('function');
+        Profiler::$calls = [];
+        Profiler::$transactionName = 'App\\Jobs\\SendEmail';
+
+        $this->givenAnEvent([]);
+        $this->runtime->processNextEvent(fn () => 'ok');
+
+        $this->assertSame(['start', 'stop'], Profiler::$calls);
     }
 
     public function test exceptions are reported()

@@ -67,8 +67,6 @@ final class Tideways extends BrefEventSubscriber
         if ($handler instanceof HttpHandler || $handler instanceof RequestHandlerInterface) {
             Profiler::markAsWebTransaction();
         }
-        // Frameworks detected by Tideways (Laravel, Symfony…) replace it with the route, the job…
-        Profiler::setTransactionName((string) getenv('_HANDLER'));
     }
 
     public function afterInvoke(
@@ -79,6 +77,10 @@ final class Tideways extends BrefEventSubscriber
         Throwable | null $error = null,
     ): void {
         if ($this->profileInvocations) {
+            // Unless Tideways named it from the framework (route, job…)
+            if (! Profiler::getTransactionName()) {
+                Profiler::setTransactionName((string) getenv('_HANDLER'));
+            }
             if ($error) {
                 Profiler::logException($error);
             }

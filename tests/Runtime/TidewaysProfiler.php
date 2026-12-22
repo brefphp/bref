@@ -34,9 +34,16 @@ class Profiler
         self::$calls[] = 'markAsWebTransaction';
     }
 
+    public static ?string $transactionName = null;
+
     public static function setTransactionName(string $name): void
     {
         self::$calls[] = "setTransactionName($name)";
+    }
+
+    public static function getTransactionName(): ?string
+    {
+        return self::$transactionName;
     }
 
     public static function logException(Throwable $exception): void
