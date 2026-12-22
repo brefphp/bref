@@ -110,6 +110,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends ghostscript && 
 
 `ds1` serializes objects in a new format: Bref v4 reads `Ds\` objects serialized by Bref v3, but Bref v3 cannot read the ones serialized by Bref v4. If Bref v3 and v4 deployments share a cache or a queue (for example while migrating), or if you roll back to Bref v3, clear the `Ds\` objects they contain.
 
+## Tideways is included
+
+The `tideways` extension is now installed in Bref runtimes, disabled by default. If you used the [extra extension](../environment/php.mdx#extra-extensions) layer or Docker image, remove it and enable the extension in `php/conf.d/php.ini`:
+
+```diff filename="serverless.yml"
+         runtime: php-84-fpm
+-        layers:
+-            - ${bref-extra:tideways-php-84}
+```
+
+```diff filename="Dockerfile"
+-COPY --from=bref/extra-tideways-php-84:3 /opt /opt
+```
+
+```ini filename="php/conf.d/php.ini"
+extension=tideways
+```
+
 ## Location of the SSL certificates
 
 The SSL certificates (CA bundle) are now in `/etc/ssl/certs/ca-certificates.crt`, their usual location on Ubuntu. The Bref v3 locations no longer exist:
