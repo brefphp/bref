@@ -23,7 +23,7 @@ const nonGitHubSponsors = [
         isOneTimePayment: false,
     },
     {
-        isActive: false,
+        isActive: true,
         sponsorEntity: {
             __typename: 'Organization',
             login: 'Tideways',
