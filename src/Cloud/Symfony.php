@@ -59,8 +59,8 @@ class Symfony extends App
      * @param string                                                                       $assets       The directory of the public files, relative to `rootPath`. It must exist.
      * @param array<string, mixed>                                                         $variables    Environment variables to set in the Lambda.
      * @param 'arm'|'x86'|null                                                             $architecture The architecture of all the functions. Defaults to ARM.
-     * @param array{memory?: int, timeout?: int}                                           $web          Settings of the function that serves HTTP requests.
-     * @param array{memory?: int, timeout?: int}                                           $console      Settings of the function that runs `bin/console` commands.
+     * @param array{memory?: int, timeout?: int, tmp?: int, maxInstances?: int}            $web          Settings of the function that serves HTTP requests. `tmp` is the size of `/tmp` in MB, `maxInstances` the maximum number of requests that run at the same time.
+     * @param array{memory?: int, timeout?: int, tmp?: int}                                $console      Settings of the function that runs `bin/console` commands.
      * @param list<array<string, mixed>>                                                   $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
      * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>} $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
      */
@@ -121,8 +121,9 @@ class Symfony extends App
      * @param int|null $memory       The memory of the worker, in MB. 1024 by default.
      * @param int|null $timeout      The timeout of the worker, in seconds. 900 by default, at most 1800.
      * @param int|null $maxInstances The maximum number of messages handled at the same time. 20 by default.
+     * @param int|null $tmp          The size of `/tmp`, in MB. 512 by default, at most 10240.
      */
-    public function addQueue(string $name = 'default', ?int $memory = null, ?int $timeout = null, ?int $maxInstances = null): self
+    public function addQueue(string $name = 'default', ?int $memory = null, ?int $timeout = null, ?int $maxInstances = null, ?int $tmp = null): self
     {
         if (! class_exists(SqsConsumer::class)) {
             throw new RuntimeException('addQueue() needs the Symfony Messenger integration of Bref: composer require bref/symfony-messenger');
@@ -133,6 +134,7 @@ class Symfony extends App
             'memory' => $memory,
             'timeout' => $timeout,
             'maxInstances' => $maxInstances,
+            'tmp' => $tmp,
         ], fn ($value) => $value !== null);
 
         return $this;
