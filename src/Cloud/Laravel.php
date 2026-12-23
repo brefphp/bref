@@ -60,8 +60,8 @@ class Laravel extends App
      * @param string                                                                       $assets       The directory of the public files, relative to `rootPath`. It must exist.
      * @param array<string, mixed>                                                         $variables    Environment variables to set in the Lambda.
      * @param 'arm'|'x86'|null                                                             $architecture The architecture of all the functions. Defaults to ARM.
-     * @param array{memory?: int, timeout?: int}                                           $web          Settings of the function that serves HTTP requests.
-     * @param array{memory?: int, timeout?: int}                                           $artisan      Settings of the function that runs the scheduler and commands.
+     * @param array{memory?: int, timeout?: int, tmp?: int, maxInstances?: int}            $web          Settings of the function that serves HTTP requests. `tmp` is the size of `/tmp` in MB, `maxInstances` the maximum number of requests that run at the same time.
+     * @param array{memory?: int, timeout?: int, tmp?: int}                                $artisan      Settings of the function that runs the scheduler and commands.
      * @param list<array<string, mixed>>                                                   $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
      * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>} $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
      * @param bool                                                                         $octane       Run the website with Laravel Octane instead of PHP-FPM.
@@ -129,6 +129,7 @@ class Laravel extends App
      * @param int|null       $maxInstances The maximum number of jobs that run at the same time. 20 by default.
      * @param int|null       $tries        How many times a job runs before it fails, for the jobs that do not set `$tries`. 3 by default.
      * @param int|int[]|null $backoff      The seconds to wait before retrying a job, for the jobs that do not set `$backoff`, e.g. `[10, 60, 300]`. `[10, 60]` by default, at most 900. Not on FIFO queues.
+     * @param int|null       $tmp          The size of `/tmp`, in MB. 512 by default, at most 10240.
      */
     public function addQueue(
         string $name = 'default',
@@ -137,6 +138,7 @@ class Laravel extends App
         ?int $maxInstances = null,
         ?int $tries = null,
         int|array |null $backoff = null,
+        ?int $tmp = null,
     ): self {
         // Bref Cloud has the defaults, and validates the settings
         $this->queues[] = array_filter([
@@ -146,6 +148,7 @@ class Laravel extends App
             'maxInstances' => $maxInstances,
             'tries' => $tries,
             'backoff' => $backoff,
+            'tmp' => $tmp,
         ], fn ($value) => $value !== null);
 
         return $this;

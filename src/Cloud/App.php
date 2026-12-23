@@ -42,6 +42,12 @@ abstract class App
     /** @var list<string|array> */
     private array $securityGroups = [];
 
+    /** @var list<array<string, mixed>> */
+    private array $functions = [];
+
+    /** The Dockerfile of `useDockerfile()`, as an absolute path. */
+    private ?string $dockerfile = null;
+
     /**
      * See the subclasses for the documentation of the parameters.
      */
@@ -134,13 +140,70 @@ abstract class App
      */
     public function addCloudFormation(string $path): static
     {
-        $file = str_starts_with($path, '/') || preg_match('#^[a-zA-Z]:[\\\\/]#', $path) ? $path : $this->rootPath . '/' . $path;
+        $file = $this->absolutePath($path);
         $content = is_file($file) ? file_get_contents($file) : false;
         if ($content === false) {
             throw new RuntimeException("The CloudFormation file `$file` does not exist");
         }
         // Bref Cloud parses it
         $this->cloudFormation[] = ['file' => $path, 'content' => $content];
+
+        return $this;
+    }
+
+    /**
+     * Deploy a function with its own handler, e.g. `->addFunction('inbound-mail', InboundMail::class, sns: Cloud::ref('MailTopic'))`.
+     * It has the code, the variables and the permissions of the other functions.
+     *
+     * @param string            $name        Lowercase letters, numbers and dashes, e.g. `inbound-mail`.
+     * @param string            $handler     A class of the container of the application, or a PHP file that returns a handler.
+     * @param int|null          $memory      The memory, in MB. 1024 by default.
+     * @param int|null          $timeout     The timeout, in seconds. 28 by default, at most 1800.
+     * @param int|null          $tmp         The size of `/tmp`, in MB. 512 by default, at most 10240.
+     * @param string|array|null $sqs         The ARN of an SQS queue whose messages the function handles, one at a time. For Laravel jobs, use `addQueue()`.
+     * @param string|array|null $sns         The ARN of an SNS topic whose messages the function handles.
+     * @param array|null        $eventBridge The pattern of the EventBridge events that the function handles, e.g. `['source' => ['aws.s3']]`.
+     *                                       `Cloud::ref()` and `Cloud::getAtt()` return the ARNs of the resources of `addCloudFormation()`.
+     */
+    public function addFunction(
+        string $name,
+        string $handler,
+        ?int $memory = null,
+        ?int $timeout = null,
+        ?int $tmp = null,
+        string|array |null $sqs = null,
+        string|array |null $sns = null,
+        ?array $eventBridge = null,
+    ): static {
+        // Bref Cloud has the defaults, and validates the settings
+        $this->functions[] = array_filter([
+            'name' => $name,
+            'handler' => $handler,
+            'memory' => $memory,
+            'timeout' => $timeout,
+            'tmp' => $tmp,
+            'sqs' => $sqs,
+            'sns' => $sns,
+            'eventBridge' => $eventBridge,
+        ], fn ($value) => $value !== null);
+
+        return $this;
+    }
+
+    /**
+     * Deploy the functions as a container image built from a Dockerfile, instead of a zip: for the applications
+     * above 250 MB, or that need system packages. The image is built on this machine, with Docker.
+     * The PHP version is the one of the image, and `.dockerignore` replaces `patterns`.
+     *
+     * @param string $path The Dockerfile: an absolute path, or relative to `rootPath`, which is the build context.
+     */
+    public function useDockerfile(string $path = 'Dockerfile'): static
+    {
+        $file = realpath($this->absolutePath($path));
+        if ($file === false || ! is_file($file)) {
+            throw new RuntimeException("The Dockerfile `$path` does not exist in `{$this->rootPath}`");
+        }
+        $this->dockerfile = $file;
 
         return $this;
     }
@@ -175,6 +238,7 @@ abstract class App
             'architecture' => $this->architecture,
             'web' => $this->web,
             'queues' => $this->queues,
+            'functions' => $this->functions,
             'database' => $this->database,
             'domain' => $this->domain,
             'beforeDeploy' => $this->beforeDeploy,
@@ -189,7 +253,10 @@ abstract class App
             'type' => $type,
             'php' => $this->php,
             'region' => $this->region,
-            'package' => Cloud::package($this->rootPath, $this->patterns),
+            // The CLI builds the image, and Bref Cloud replaces this with its URI
+            ...($this->dockerfile !== null
+                ? ['image' => ['path' => realpath($this->rootPath), 'dockerfile' => $this->dockerfile]]
+                : ['package' => Cloud::package($this->rootPath, $this->patterns)]),
             'variables' => $this->variables,
             ...$settings,
         ];
@@ -205,6 +272,11 @@ abstract class App
         }
 
         return $this->packageAssets($config);
+    }
+
+    private function absolutePath(string $path): string
+    {
+        return str_starts_with($path, '/') || preg_match('#^[a-zA-Z]:[\\\\/]#', $path) ? $path : $this->rootPath . '/' . $path;
     }
 
     private function packageAssets(array $config): array
