@@ -445,4 +445,43 @@ class LaravelTest extends BrefPhpTestCase
             ['name' => 'events', 'handler' => 'App\\Events', 'sns' => ['Ref' => 'Topic'], 'eventBridge' => ['source' => ['aws.s3']]],
         ], $app['functions']);
     }
+
+    public function test a Dockerfile()
+    {
+        $this->createFile('Dockerfile', 'FROM bref/php-85:4');
+
+        $config = $this->brefPhp(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))->useDockerfile();
+            PHP);
+
+        $app = $config['apps'][0];
+        $root = realpath($this->appDir);
+        self::assertSame(['path' => $root, 'dockerfile' => "$root/Dockerfile"], $app['image']);
+        self::assertArrayNotHasKey('package', $app);
+        // The assets are still served by the CDN
+        self::assertSame(["$root/public"], array_column($config['packages'], 'path'));
+        self::assertArrayHasKey('assets', $app);
+    }
+
+    public function test a Dockerfile in another directory()
+    {
+        $this->createFile('docker/lambda.Dockerfile', 'FROM bref/php-85:4');
+
+        $app = $this->app(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))->useDockerfile('docker/lambda.Dockerfile');
+            PHP);
+
+        $root = realpath($this->appDir);
+        self::assertSame(['path' => $root, 'dockerfile' => "$root/docker/lambda.Dockerfile"], $app['image']);
+    }
+
+    public function test the Dockerfile must exist()
+    {
+        $this->assertBrefPhpFails(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))->useDockerfile();
+            PHP, 'The Dockerfile `Dockerfile` does not exist');
+    }
 }
