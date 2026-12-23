@@ -35,6 +35,9 @@ class Symfony extends App
         'public/build/.vite',
         'public/build/.vite/*.json',
         '!var/**',
+        // Where `asset-map:compile` writes the manifest and the import map since Symfony 8.2
+        'var/assets',
+        'var/assets/*.json',
     ];
 
     /** @var array<string, string> */

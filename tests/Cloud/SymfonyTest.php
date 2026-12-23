@@ -41,6 +41,8 @@ class SymfonyTest extends BrefPhpTestCase
                     'public/build/.vite',
                     'public/build/.vite/*.json',
                     '!var/**',
+                    'var/assets',
+                    'var/assets/*.json',
                     'var/cache',
                     'var/cache/prod',
                     'var/cache/prod/**',
