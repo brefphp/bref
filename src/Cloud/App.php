@@ -161,7 +161,7 @@ abstract class App
      * @param int|null          $timeout      The timeout, in seconds. 28 by default, at most 1800.
      * @param int|null          $tmp          The size of `/tmp`, in MB. 512 by default, at most 10240.
      * @param int|null          $maxInstances The number of messages of `sqs` handled at the same time. 20 by default.
-     * @param string|array|null $sqs          The ARN of an SQS queue whose messages the function handles, one at a time. For Laravel jobs, use `addQueue()`.
+     * @param string|array|null $sqs          The ARN of an SQS queue whose messages the function handles, one at a time. For the jobs of the application, use `addQueue()`.
      * @param string|array|null $sns          The ARN of an SNS topic whose messages the function handles.
      * @param array|null        $eventBridge  The pattern of the EventBridge events that the function handles, e.g. `['source' => ['aws.s3']]`.
      *                                        `Cloud::ref()` and `Cloud::getAtt()` return the ARNs of the resources of `addCloudFormation()`.
