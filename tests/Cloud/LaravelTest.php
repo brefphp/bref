@@ -257,14 +257,14 @@ class LaravelTest extends BrefPhpTestCase
             Cloud::team('acme');
             (new Laravel(name: 'website', php: '8.5'))
                 ->addQueue()
-                ->addQueue('emails', memory: 2048, timeout: 1800, maxInstances: 5, tries: 1, backoff: 30)
+                ->addQueue('emails', memory: 2048, timeout: 1800, maxInstances: 5, tries: 1, backoff: 30, tmp: 1024)
                 ->addQueue('imports', backoff: [10, 60, 300])
                 ->addQueue('orders.fifo', tries: 5);
             PHP);
 
         self::assertSame([
             ['name' => 'default'],
-            ['name' => 'emails', 'memory' => 2048, 'timeout' => 1800, 'maxInstances' => 5, 'tries' => 1, 'backoff' => 30],
+            ['name' => 'emails', 'memory' => 2048, 'timeout' => 1800, 'maxInstances' => 5, 'tries' => 1, 'backoff' => 30, 'tmp' => 1024],
             ['name' => 'imports', 'backoff' => [10, 60, 300]],
             ['name' => 'orders.fifo', 'tries' => 5],
         ], $app['queues']);
@@ -427,5 +427,61 @@ class LaravelTest extends BrefPhpTestCase
             PHP,
             'The CloudFormation file `./cloudformation.yml` does not exist',
         );
+    }
+
+    public function test functions()
+    {
+        $app = $this->app(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))
+                ->addFunction('inbound-mail', 'App\\InboundMail')
+                ->addFunction('imports', 'App\\Import', memory: 2048, timeout: 60, tmp: 4096, maxInstances: 5, sqs: 'arn:aws:sqs:eu-west-3:123456789012:imports')
+                ->addFunction('events', 'App\\Events', sns: Cloud::ref('Topic'), eventBridge: ['source' => ['aws.s3']]);
+            PHP);
+
+        self::assertSame([
+            ['name' => 'inbound-mail', 'handler' => 'App\\InboundMail'],
+            ['name' => 'imports', 'handler' => 'App\\Import', 'memory' => 2048, 'timeout' => 60, 'tmp' => 4096, 'maxInstances' => 5, 'sqs' => 'arn:aws:sqs:eu-west-3:123456789012:imports'],
+            ['name' => 'events', 'handler' => 'App\\Events', 'sns' => ['Ref' => 'Topic'], 'eventBridge' => ['source' => ['aws.s3']]],
+        ], $app['functions']);
+    }
+
+    public function test a Dockerfile()
+    {
+        $this->createFile('Dockerfile', 'FROM bref/php-85:4');
+
+        $config = $this->brefPhp(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))->useDockerfile();
+            PHP);
+
+        $app = $config['apps'][0];
+        $root = realpath($this->appDir);
+        self::assertSame(['path' => $root, 'dockerfile' => "$root/Dockerfile"], $app['image']);
+        self::assertArrayNotHasKey('package', $app);
+        // The assets are still served by the CDN
+        self::assertSame(["$root/public"], array_column($config['packages'], 'path'));
+        self::assertArrayHasKey('assets', $app);
+    }
+
+    public function test a Dockerfile in another directory()
+    {
+        $this->createFile('docker/lambda.Dockerfile', 'FROM bref/php-85:4');
+
+        $app = $this->app(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))->useDockerfile('docker/lambda.Dockerfile');
+            PHP);
+
+        $root = realpath($this->appDir);
+        self::assertSame(['path' => $root, 'dockerfile' => "$root/docker/lambda.Dockerfile"], $app['image']);
+    }
+
+    public function test the Dockerfile must exist()
+    {
+        $this->assertBrefPhpFails(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))->useDockerfile();
+            PHP, 'The Dockerfile `Dockerfile` does not exist');
     }
 }

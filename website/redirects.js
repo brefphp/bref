@@ -60,6 +60,7 @@ module.exports.redirects = {
     '/docs/symfony/getting-started#assets': '/docs/symfony/getting-started#website-assets',
     '/docs/symfony/getting-started#symfony-messenger': '/docs/symfony/messenger',
     '/docs/symfony/getting-started#caching': '/docs/symfony/caching',
+    '/docs/symfony/keep-alive': '/docs/symfony/worker-mode',
     '/docs/newsletters': '/docs/community#newsletters',
     '/docs/newsletters.html': '/docs/community#newsletters',
     '/docs/cron': '/docs/use-cases/cron',
