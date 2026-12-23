@@ -257,14 +257,14 @@ class LaravelTest extends BrefPhpTestCase
             Cloud::team('acme');
             (new Laravel(name: 'website', php: '8.5'))
                 ->addQueue()
-                ->addQueue('emails', memory: 2048, timeout: 1800, maxInstances: 5, tries: 1, backoff: 30)
+                ->addQueue('emails', memory: 2048, timeout: 1800, maxInstances: 5, tries: 1, backoff: 30, tmp: 1024)
                 ->addQueue('imports', backoff: [10, 60, 300])
                 ->addQueue('orders.fifo', tries: 5);
             PHP);
 
         self::assertSame([
             ['name' => 'default'],
-            ['name' => 'emails', 'memory' => 2048, 'timeout' => 1800, 'maxInstances' => 5, 'tries' => 1, 'backoff' => 30],
+            ['name' => 'emails', 'memory' => 2048, 'timeout' => 1800, 'maxInstances' => 5, 'tries' => 1, 'backoff' => 30, 'tmp' => 1024],
             ['name' => 'imports', 'backoff' => [10, 60, 300]],
             ['name' => 'orders.fifo', 'tries' => 5],
         ], $app['queues']);
