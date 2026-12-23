@@ -5,5 +5,5 @@ export default {
   "messenger": "Symfony Messenger",
   "event-handlers": "Handling AWS events",
   "caching": "Caching",
-  "keep-alive": "Keeping the Kernel alive"
+  "worker-mode": "Worker mode"
 }
