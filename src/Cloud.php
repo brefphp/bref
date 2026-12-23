@@ -2,7 +2,7 @@
 
 namespace Bref;
 
-use Bref\Cloud\Laravel;
+use Bref\Cloud\App;
 use RuntimeException;
 
 /** @experimental */
@@ -101,7 +101,7 @@ class Cloud
     /**
      * @internal
      */
-    public static function app(Laravel $app): void
+    public static function app(App $app): void
     {
         if (in_array($app, self::$apps, true)) {
             return;
