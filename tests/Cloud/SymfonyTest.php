@@ -103,14 +103,23 @@ class SymfonyTest extends BrefPhpTestCase
     {
         $app = $this->symfony(<<<'PHP'
             $app = new Symfony(name: 'website', php: '8.5');
-            $app->addCron('app:send-report --weekly', 'cron(0 8 ? * MON *)');
-            $app->addCron('app:sync', schedule: 'rate(5 minutes)');
+            $app->addCron('app:send-report --weekly', cron: '0 8 ? * MON *');
+            $app->addCron('app:sync', rate: Rate::minutes(5));
             PHP);
 
         self::assertSame([
             ['command' => 'app:send-report --weekly', 'schedule' => 'cron(0 8 ? * MON *)'],
             ['command' => 'app:sync', 'schedule' => 'rate(5 minutes)'],
         ], $app['crons']);
+    }
+
+    public function test_a_cron_needs_either_an_expression_or_a_rate()
+    {
+        $start = "Cloud::team('acme');" . self::BRIDGE . "(new Symfony(name: 'website', php: '8.5'))->";
+
+        $this->assertBrefPhpFails($start . "addCron('app:sync');", "addCron('app:sync') needs either `cron`");
+        $this->assertBrefPhpFails($start . "addCron('app:sync', '0 8 * * ? *', Rate::hours(1));", "addCron('app:sync') needs either `cron`");
+        $this->assertBrefPhpFails($start . "addCron('app:sync', cron: '0 24 * * ? *');", 'Invalid hours `24` in the cron expression');
     }
 
     public function test_queues()

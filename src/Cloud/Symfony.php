@@ -141,14 +141,24 @@ class Symfony extends App
     }
 
     /**
-     * Run a `bin/console` command on a schedule, e.g. `->addCron('app:send-report', 'cron(0 8 * * ? *)')`.
+     * Run a `bin/console` command on a schedule, with either a cron expression or a rate:
      *
-     * @param string $command  A Symfony command without `php bin/console`, e.g. `app:send-report --weekly`.
-     * @param string $schedule A schedule of AWS, in UTC: `rate(5 minutes)`, or `cron(minutes hours day-of-month month day-of-week year)`.
+     *     $app->addCron('app:send-report', cron: '0 8 ? * MON *');
+     *     $app->addCron('app:sync', rate: Rate::minutes(5));
+     *
+     * @param string      $command A Symfony command without `php bin/console`, e.g. `app:send-report --weekly`.
+     * @param string|null $cron    A cron expression of AWS, in UTC: minutes, hours, day of month, month, day of week, year. One of the two days must be `?`.
+     * @param Rate|null   $rate    How often the command runs, e.g. `Rate::hours(1)`.
      */
-    public function addCron(string $command, string $schedule): self
+    public function addCron(string $command, ?string $cron = null, ?Rate $rate = null): self
     {
-        $this->crons[] = ['command' => $command, 'schedule' => $schedule];
+        if (($cron === null) === ($rate === null)) {
+            throw new RuntimeException("addCron('$command') needs either `cron`, e.g. `cron: '0 8 * * ? *'`, or `rate`, e.g. `rate: Rate::minutes(5)`");
+        }
+        $this->crons[] = [
+            'command' => $command,
+            'schedule' => $cron !== null ? CronExpression::parse($cron) : $rate->toExpression(),
+        ];
 
         return $this;
     }
