@@ -6,13 +6,14 @@ description: Upgrading guide to go from Bref 3.x to Bref 4.0.
 
 ## Updating dependencies
 
-Update all Bref packages in your `composer.json` file from `^3` to `^4`, for example:
+Update the Bref packages in your `composer.json` file, for example:
 
 ```json filename="composer.json"
 "require": {
     "bref/bref": "^4",
     "bref/laravel-bridge": "^4",         // if you use Laravel
-    "bref/symfony-bridge": "^4"          // if you use Symfony
+    "bref/symfony-bridge": "^4",         // if you use Symfony
+    "bref/xray-integration": "^2"        // if you use the X-Ray integration
 }
 ```
 
@@ -25,6 +26,8 @@ Then run:
 ```bash
 composer update --with-all-dependencies
 ```
+
+With Laravel, Bref v4 requires Laravel 11 or greater, and Laravel Octane 2 if you use Octane.
 
 ## Runtimes instead of layers
 
@@ -75,7 +78,7 @@ Extensions that you add yourself in `/opt/bref/extensions` (via an AWS Lambda la
 
 ## GD, GMP, Imagick and ds are included
 
-The `gd`, `gmp`, `imagick` and `ds` extensions are now installed in Bref runtimes, disabled by default. If you used the [extra extensions](../environment/php.mdx#extra-extensions) layers or Docker images for these extensions, remove them and enable the extensions in `php/conf.d/php.ini`:
+The `gd`, `gmp`, `imagick` and `ds` extensions are now installed in Bref runtimes, disabled by default. If you used the `bref/extra-php-extensions` layers or Docker images for these extensions, remove them and enable the extensions in `php/conf.d/php.ini`:
 
 ```diff filename="serverless.yml"
          runtime: php-84-fpm
@@ -112,7 +115,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ghostscript && 
 
 ## Tideways is included
 
-The `tideways` extension is now installed in Bref runtimes, disabled by default. If you used the [extra extension](../environment/php.mdx#extra-extensions) layer or Docker image, remove it and enable the extension in `php/conf.d/php.ini`:
+The `tideways` extension is now installed in Bref runtimes, disabled by default. If you used the `bref/extra-php-extensions` layer or Docker image, remove it and enable the extension in `php/conf.d/php.ini`:
 
 ```diff filename="serverless.yml"
          runtime: php-84-fpm
@@ -127,6 +130,42 @@ The `tideways` extension is now installed in Bref runtimes, disabled by default.
 ```ini filename="php/conf.d/php.ini"
 extension=tideways
 ```
+
+## Extra extensions are not supported
+
+**If you don't use `bref/extra-php-extensions`, you can skip this section.**
+
+The layers and Docker images of [`bref/extra-php-extensions`](https://github.com/brefphp/extra-php-extensions) only support Bref v3: with Bref v4, most of them do not load. Before upgrading, find a replacement for each extension you use:
+
+- If the extension is [installed in Bref runtimes](../environment/php.mdx#extensions), remove the layer or the Docker image and enable the extension in `php/conf.d/php.ini`, like in the sections above.
+- Else (`mongodb`, `sqlsrv`, `memcached`…), [build it yourself or ask Bref to include it](../environment/php.mdx#missing-extensions).
+
+Then uninstall the package and remove its plugin:
+
+```bash
+composer remove bref/extra-php-extensions
+```
+
+```diff filename="serverless.yml"
+ plugins:
+     - ./vendor/bref/bref
+-    - ./vendor/bref/extra-php-extensions
+```
+
+## Location of the PHP configuration
+
+Bref's PHP configuration is now in `/etc/php/conf.d/` instead of `/opt/bref/etc/php/conf.d/`. If you set the `PHP_INI_SCAN_DIR` environment variable, add the new directory, else PHP runs without Bref's configuration (OPcache, memory limit…):
+
+```diff filename="serverless.yml"
+ provider:
+     environment:
+-        PHP_INI_SCAN_DIR: '/opt/bref/etc/php/conf.d:/var/task/my/different/dir'
++        PHP_INI_SCAN_DIR: '/etc/php/conf.d:/opt/bref/etc/php/conf.d:/var/task/my/different/dir'
+```
+
+The `php/conf.d/` directory of your project is still loaded automatically: there is nothing to change if you use it.
+
+PHP assertions are now disabled (`zend.assertions=-1`), like in PHP's production configuration: `assert()` calls are not executed.
 
 ## Location of the SSL certificates
 
@@ -192,6 +231,24 @@ functions:
 ```
 
 If you deploy without `serverless.yml` (e.g. with AWS CDK or Terraform), set the maximum retry attempts of the function's asynchronous invocations to 0 to get the same behavior.
+
+## Laravel jobs that time out are retried
+
+Laravel jobs that run past their timeout are now retried like jobs that throw an exception, and fail (e.g. into the `failed_jobs` table) on their last attempt. Before, SQS delivered them again until they moved to the dead letter queue, without failing them.
+
+If a job must not run again after a timeout, set [`$failOnTimeout`](https://laravel.com/docs/queues#failing-on-timeout) to `true` in its class.
+
+## Laravel database connection timeout
+
+Laravel now gives up connecting to MySQL, MariaDB and PostgreSQL databases after 20 seconds. Before, an unreachable database made the Lambda function time out without an error.
+
+To change it, set `PDO::ATTR_TIMEOUT` in the `options` of the connection in `config/database.php`:
+
+```php filename="config/database.php"
+'options' => [
+    PDO::ATTR_TIMEOUT => 60, // seconds
+],
+```
 
 ## HTTP headers with an underscore are dropped
 
