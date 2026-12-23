@@ -428,4 +428,21 @@ class LaravelTest extends BrefPhpTestCase
             'The CloudFormation file `./cloudformation.yml` does not exist',
         );
     }
+
+    public function test functions()
+    {
+        $app = $this->app(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))
+                ->addFunction('inbound-mail', 'App\\InboundMail')
+                ->addFunction('imports', 'App\\Import', memory: 2048, timeout: 60, tmp: 4096, sqs: 'arn:aws:sqs:eu-west-3:123456789012:imports')
+                ->addFunction('events', 'App\\Events', sns: Cloud::ref('Topic'), eventBridge: ['source' => ['aws.s3']]);
+            PHP);
+
+        self::assertSame([
+            ['name' => 'inbound-mail', 'handler' => 'App\\InboundMail'],
+            ['name' => 'imports', 'handler' => 'App\\Import', 'memory' => 2048, 'timeout' => 60, 'tmp' => 4096, 'sqs' => 'arn:aws:sqs:eu-west-3:123456789012:imports'],
+            ['name' => 'events', 'handler' => 'App\\Events', 'sns' => ['Ref' => 'Topic'], 'eventBridge' => ['source' => ['aws.s3']]],
+        ], $app['functions']);
+    }
 }

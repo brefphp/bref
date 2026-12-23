@@ -42,6 +42,9 @@ abstract class App
     /** @var list<string|array> */
     private array $securityGroups = [];
 
+    /** @var list<array<string, mixed>> */
+    private array $functions = [];
+
     /**
      * See the subclasses for the documentation of the parameters.
      */
@@ -146,6 +149,45 @@ abstract class App
     }
 
     /**
+     * Deploy a function with its own handler, e.g. `->addFunction('inbound-mail', InboundMail::class, sns: Cloud::ref('MailTopic'))`.
+     * It has the code, the variables and the permissions of the other functions.
+     *
+     * @param string            $name        Lowercase letters, numbers and dashes, e.g. `inbound-mail`.
+     * @param string            $handler     A class of the container of the application, or a PHP file that returns a handler.
+     * @param int|null          $memory      The memory, in MB. 1024 by default.
+     * @param int|null          $timeout     The timeout, in seconds. 28 by default, at most 1800.
+     * @param int|null          $tmp         The size of `/tmp`, in MB. 512 by default, at most 10240.
+     * @param string|array|null $sqs         The ARN of an SQS queue whose messages the function handles, one at a time. For Laravel jobs, use `addQueue()`.
+     * @param string|array|null $sns         The ARN of an SNS topic whose messages the function handles.
+     * @param array|null        $eventBridge The pattern of the EventBridge events that the function handles, e.g. `['source' => ['aws.s3']]`.
+     *                                       `Cloud::ref()` and `Cloud::getAtt()` return the ARNs of the resources of `addCloudFormation()`.
+     */
+    public function addFunction(
+        string $name,
+        string $handler,
+        ?int $memory = null,
+        ?int $timeout = null,
+        ?int $tmp = null,
+        string|array |null $sqs = null,
+        string|array |null $sns = null,
+        ?array $eventBridge = null,
+    ): static {
+        // Bref Cloud has the defaults, and validates the settings
+        $this->functions[] = array_filter([
+            'name' => $name,
+            'handler' => $handler,
+            'memory' => $memory,
+            'timeout' => $timeout,
+            'tmp' => $tmp,
+            'sqs' => $sqs,
+            'sns' => $sns,
+            'eventBridge' => $eventBridge,
+        ], fn ($value) => $value !== null);
+
+        return $this;
+    }
+
+    /**
      * Run commands of the application with the new code before it receives traffic, after the migrations of
      * `useDatabase()`: when one fails, the deployment fails and the previous version stays live.
      *
@@ -175,6 +217,7 @@ abstract class App
             'architecture' => $this->architecture,
             'web' => $this->web,
             'queues' => $this->queues,
+            'functions' => $this->functions,
             'database' => $this->database,
             'domain' => $this->domain,
             'beforeDeploy' => $this->beforeDeploy,
