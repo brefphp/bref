@@ -62,6 +62,9 @@ functions:
         handler: Bref\LaravelWebsockets\Handler
         runtime: php-84
         timeout: 28
+        environment:
+            # Keep Laravel booted between messages: 15 to 50 ms per message instead of about 300 ms
+            BREF_LOOP_MAX: 250
         events:
             - websocket: $connect
             - websocket: $disconnect

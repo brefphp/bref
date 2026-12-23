@@ -1,0 +1,188 @@
+---
+title: Bref v4 beta, response streaming, and the experiments that didn't make it
+seoTitle: "Bref: v4 beta, response streaming, and the experiments that didn't make it"
+description: "Bref v4 beta with PHP runtimes managed by Bref, response streaming, the approaches tested and rejected for v4, WebSockets with Laravel, 30-minute jobs, an official Sentry integration, and AWS costs in Bref Cloud."
+---
+
+import ArticleHeader from '../../src/components/news/ArticleHeader';
+import Image from 'next/image';
+import costsPage from './09/costs-page.png';
+
+# December 2026: Bref v4 beta, response streaming, and the experiments that didn't make it
+
+<ArticleHeader
+    subTitle="What's new with Bref in November 2026"
+    date="December 2026"
+    author="Matthieu Napoli"
+    authorGitHub="mnapoli" />
+
+November was a big month: AWS released customer-managed runtimes for Lambda, and Bref v4 is now in beta. We merged 267 pull requests across 16 repositories (not counting dependency updates), here's what came out of it.
+
+- [Bref v4 beta: PHP runtimes managed by Bref](#bref-v4-beta-php-runtimes-managed-by-bref): security patches without redeploying, faster cold starts
+- [Response streaming and `fastcgi_finish_request()`](#response-streaming-and-fastcgi_finish_request-in-bref-v4) in Bref v4
+- [Bref v4 research](#bref-v4-research): FrankenPHP, a Rust runtime, ZTS, SnapStart
+- [WebSockets with Laravel](#websockets-with-laravel)
+- [Tasks and jobs can now run for 30 minutes](#tasks-and-jobs-can-now-run-for-30-minutes)
+- [Official Sentry integration](#official-sentry-integration)
+- [Your AWS costs in Bref Cloud](#your-aws-costs-in-bref-cloud)
+- [Security fixes](#security-fixes): `bref/laravel-bridge` 3.1.7 and PHP
+- [Bref 2 support ends on December 31](#bref-2-support-ends-on-december-31)
+- [Also shipped](#also-shipped): new docs pages, smaller fixes, Bref Cloud updates
+
+## Bref v4 beta: PHP runtimes managed by Bref
+
+On November 18, AWS released [customer-managed runtimes](https://aws.amazon.com/blogs/compute/control-your-aws-lambda-runtimes-with-customer-managed-runtimes/) for Lambda: anyone can now publish a runtime, and Lambda runs it like an official one (Node.js, Python…). I've been testing them privately with the Lambda team for months, and Bref v4 is built on them. Bref v4 doesn't use layers anymore.
+
+What it means for your applications:
+
+- **PHP security patches without redeploying**: when PHP releases a fix, Bref publishes a new runtime version and every function picks it up at its next cold start. Like Node.js or Python on Lambda.
+- **faster**: the same PHP binaries start 29% faster as a runtime than as a layer. With the new build on top, PHP-FPM cold starts go from 240 ms to 183 ms, Laravel warm requests go from 22.6 ms to 14.4 ms, and CPU-bound code runs 15 to 21% faster.
+- **more room**: the runtime no longer counts toward Lambda's 250 MB limit (about 90 MB more space for your code)
+- **Ubuntu 26.04** instead of Amazon Linux, PHP 8.3 to 8.6, more extensions included, one image for both x86 and ARM
+
+The first beta of Bref v4 is out. The goal is to release Bref v4 in December (actually it will likely be January), so now is the best time to try it on a test application:
+
+```bash
+composer require bref/bref:^4.0@beta
+npm install -g osls@4
+```
+
+Upgrade guide: [github.com/brefphp/bref/blob/4.x/docs/upgrading/v4.mdx](https://github.com/brefphp/bref/blob/4.x/docs/upgrading/v4.mdx)
+
+I'm also looking for feedback on the approach itself: runtimes that update automatically, no more layers, Ubuntu… Does it work for you? What's missing? Come talk about it on [Slack](https://bref.sh/slack).
+
+The full story, with the benchmarks: [AWS Lambda customer-managed runtimes and the Bref v4 roadmap](/news/08-aws-lambda-customer-managed-runtimes).
+
+## Response streaming and `fastcgi_finish_request()` in Bref v4
+
+Bref v4 sends every HTTP response through Lambda's streaming API. With Lambda Function URLs:
+
+- no more 6 MB limit on responses
+- binary responses (images, PDFs…) work without any configuration
+- `flush()` and server-sent events work, for example to stream an LLM answer
+- it works with PHP-FPM, Laravel Octane and Symfony
+
+That one took more than 20 pull requests across Bref, the Laravel and Symfony bridges and the runtime.
+
+Bref v4 also supports `fastcgi_finish_request()`. Laravel's `defer()`, terminate callbacks and Sentry flushing now run after the response is sent, instead of delaying it.
+
+The hard part was knowing when PHP-FPM is done with the work that runs after the response. I looked for a solution for years (IPC, files, shared memory…). The solution is almost dumb: send a second, empty FastCGI request. PHP-FPM has a single worker, so that request waits until the worker is free, and when it returns the work is done. It costs only about 0.4 ms, after the response is sent. ([PR](https://github.com/brefphp/bref/pull/2273))
+
+## Bref v4 research
+
+Bref v4 is the result of months of benchmarks: I built and measured dozens of runtime variants. Here are the approaches that I tested and rejected:
+
+- **FrankenPHP**: on Lambda it adds 360 to 420 ms to every cold start, and Bref's Octane handler is already faster on warm requests. In a container it's another story: on ECS Fargate, FrankenPHP in worker mode served 2.4 to 2.7x more requests per second than nginx + PHP-FPM (662 vs 250 on a Laravel route). If Bref images ever run as regular containers, FrankenPHP is the candidate.
+- **A Rust runtime**: Bref's PHP code takes about 0.3 ms per request, there is nothing to win. A Rust binary embedding PHP cut the cold start of a minimal app from 222 ms to 123 ms, but only 5% on Laravel, and the gain came from removing PHP-FPM, not from Rust. You already get that today with Bref by running Laravel Octane or the Symfony worker mode. Details: [Exploring a Rust runtime for Bref](https://mnapoli.fr/bref-runtime-in-rust)
+- **ZTS**: no difference on web requests, but call-heavy code runs 11 to 23% slower. Bref v4 stays on NTS for now.
+- **[SnapStart](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)**: Laravel cold starts went from 983 ms to 502 ms, but restoring a snapshot takes at least 370 to 480 ms, so small apps get slower. It also adds 70 to 80 seconds to every deployment, and it isn't available on customer-managed runtimes.
+- **Installing PHP from Ubuntu packages**: +420 ms per Laravel cold start and 16 to 18% slower CPU. Bref's optimizations make a big difference so we will keep compiling PHP ourselves. It also lets us ship new PHP versions as soon as they are released, instead of waiting for third-party package registries.
+- **The OS**: I benchmarked different OS: Amazon Linux 2023, Ubuntu 24.04, Ubuntu 26.04 and Debian 13, there was no measurable difference.
+
+## WebSockets with Laravel
+
+Real-time features with Laravel on Lambda used to mean running a WebSocket server next to the application. The new [`bref/laravel-websockets`](https://github.com/brefphp/laravel-websockets) package uses API Gateway WebSockets instead: API Gateway holds the connections, and Lambda runs your Laravel code when something happens.
+
+```bash
+composer require bref/laravel-websockets
+```
+
+You use Laravel Broadcasting and Laravel Echo as usual: public, private and presence channels, whispers, Inertia live props.
+
+There is no server to run, you pay per message: about $19/month for a back office with 20 users connected during office hours. For a busy public site, a Reverb server is cheaper, the docs help you pick between both.
+
+Bref Cloud also shows the metrics of WebSocket APIs: messages and their cost, connections, errors.
+
+Docs: [bref.sh/docs/laravel/websockets](/docs/laravel/websockets)
+
+## Tasks and jobs can now run for 30 minutes
+
+AWS [raised Lambda's maximum duration](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-lambda-30-minute-ondemand-event-functions/) from 15 to 30 minutes. 15 minutes was one of the most common reasons to keep a server next to Lambda: long imports, exports, reports, video processing… These can now run as queue jobs, Artisan commands or crons.
+
+```yml
+functions:
+    worker:
+        timeout: 1800 # 30 minutes
+```
+
+It works with osls 4.8 or 3.81.1, and with Bref Cloud.
+
+## Official Sentry integration
+
+Bref now has an official Sentry integration, built with the Sentry team: [`sentry/sentry-bref`](https://github.com/getsentry/sentry-bref) lives in Sentry's GitHub organization, and Bref is part of the Sentry docs next to Laravel and Symfony.
+
+```bash
+composer require sentry/sentry-bref
+```
+
+- works with Laravel, Symfony and plain PHP
+- errors in any Lambda handler (SQS, EventBridge…) and timeouts reach Sentry
+- cold starts and AWS calls show up in traces
+
+I wrote about it in the Sentry blog: [Sentry for Bref: PHP on AWS Lambda](https://blog.sentry.io/sentry-bref-php-aws-lambda/)
+
+Docs: [docs.sentry.io/platforms/php/guides/bref](https://docs.sentry.io/platforms/php/guides/bref/)
+
+## Your AWS costs in Bref Cloud
+
+The new Costs page in Bref Cloud shows your AWS costs over the last 12 months, by application, environment, database, AWS account, region or AWS service.
+
+<Image className="mt-6 rounded-lg shadow-md border" src={costsPage} alt="The Bref Cloud costs page" />
+
+Costs that Bref Cloud doesn't manage are listed too: that's where a forgotten EC2 instance shows up. Open an application or a database to see its costs resource by resource (each Lambda function, NAT gateway, database instance…).
+
+## Security fixes
+
+`bref/laravel-bridge` 3.1.7 fixes a vulnerability: a client could change the domain used in links generated by Laravel (for example password reset emails). If you use a custom domain on API Gateway, you are affected. With CloudFront (Lift or Bref Cloud), you are not affected through your domain. Update in any case:
+
+```bash
+composer update bref/laravel-bridge
+```
+
+The [advisory](https://github.com/brefphp/laravel-bridge/security/advisories/GHSA-qmwm-25jf-8mpw) explains how to also protect the AWS URL.
+
+PHP also shipped a security release on November 19: Bref 3.0.17 and 2.4.23 were published the same day, update and redeploy if you haven't yet. With Bref v4, that will be the last time you have to do that.
+
+## Bref 2 support ends on December 31
+
+Bref 2 will stop receiving updates, including PHP security releases, after December 31. If you are still on Bref 2, now is the time to [upgrade to Bref 3](/docs/upgrading/v3). If you need more time or help, [get in touch](https://bref.sh/support).
+
+## Also shipped
+
+New docs pages:
+
+- [How Bref works](/docs/how-it-works), from API Gateway to PHP-FPM
+- [Laravel packages on Lambda](/docs/laravel/packages): Livewire uploads, Telescope, Pulse, Nightwatch, Horizon
+- [Laravel sessions](/docs/laravel/sessions)
+- [Symfony environment variables and secrets](/docs/symfony/environment-variables)
+- [Handling AWS events with Symfony services](/docs/symfony/event-handlers)
+- [Symfony file storage](/docs/symfony/file-storage)
+- [Sending WebSocket messages](/docs/use-cases/websockets)
+- [Budget alerts, concurrency limits and other AWS costs](/docs/serverless-costs)
+- [Bref Cloud CLI reference](/docs/cloud-cli)
+- [Connecting AWS accounts to Bref Cloud](/docs/cloud-aws-accounts)
+- [Existing applications in Bref Cloud](/docs/cloud-existing-applications)
+
+I also went through the whole documentation and fixed a lot of outdated or missing bits.
+
+Bref and the bridges:
+
+- Bref 3.0.16 sets the `HTTPS` server variable, reports requests that PHP-FPM fails to start as errors (thanks [Graham Campbell](https://github.com/GrahamCampbell)), and lets OPcache cache files written after startup with `BREF_LOOP_MAX` (thanks [@aran112000](https://github.com/aran112000)).
+- Bref 3.0.17 fixes crashes on URLs containing a colon followed by digits, and on invalid UTF-8 in exception messages.
+- `bref/laravel-bridge` 3.1.8 stores failed jobs when `log_jobs` is disabled.
+- `bref/symfony-bridge` 3.0.4 renders errors as web pages, and fixes `cache.app` on Symfony 7.4+.
+- `bref/secrets-loader` 1.3 fetches secrets from SSM in parallel (thanks [Felipe Hertzer](https://github.com/felipehertzer)).
+- New PHP 8.5 extension layers: OpenTelemetry, AMQP and Excimer (thanks [@trigrab](https://github.com/trigrab) and [@jrdnrc](https://github.com/jrdnrc)).
+- Lift 1.38 can add headers to the requests CloudFront sends to the backend.
+- osls (mostly thanks to [Graham Campbell](https://github.com/GrahamCampbell) 💙): customer-managed runtimes, Lambda Web Functions, the 30-minute timeout, Node.js 26 as the default runtime, `Fn::ForEach` loops.
+
+[Bref Cloud](https://bref.sh/cloud):
+
+- Commands show their output while they run, in the dashboard and with `bref command` (which also no longer stops waiting after 2 minutes).
+- Destroying an environment keeps its secrets, so that deploying it again reuses them (e.g. the same `APP_KEY`). You can now delete them too: check "Delete its secrets too" in the dashboard, or run `bref remove --delete-secrets`.
+- Deployments can take longer than 15 minutes, and jobs can run for 30 minutes.
+- The CLI shows when a deployment waits for another one, and why removing an environment with VPC functions takes a while.
+- `bref secret:create` has new `--aws-account` and `--region` options.
+- A new [security page](https://bref.sh/security) explains what stays in your AWS account, what Bref Cloud stores, and how access works. Useful when your team reviews Bref Cloud before connecting an AWS account.
+
+The detailed Bref Cloud changelog is here: [bref.cloud/changelog](https://bref.cloud/changelog)
