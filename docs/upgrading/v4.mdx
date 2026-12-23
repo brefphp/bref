@@ -232,12 +232,6 @@ functions:
 
 If you deploy without `serverless.yml` (e.g. with AWS CDK or Terraform), set the maximum retry attempts of the function's asynchronous invocations to 0 to get the same behavior.
 
-## Laravel jobs that time out are retried
-
-Laravel jobs that run past their timeout are now retried like jobs that throw an exception, and fail (e.g. into the `failed_jobs` table) on their last attempt. Before, SQS delivered them again until they moved to the dead letter queue, without failing them.
-
-If a job must not run again after a timeout, set [`$failOnTimeout`](https://laravel.com/docs/queues#failing-on-timeout) to `true` in its class.
-
 ## Laravel database connection timeout
 
 Laravel now gives up connecting to MySQL, MariaDB and PostgreSQL databases after 20 seconds. Before, an unreachable database made the Lambda function time out without an error.
