@@ -73,6 +73,10 @@ module.exports.redirects = {
     '/docs/function/cron': '/docs/use-cases/cron#cron-functions',
     '/docs/getting-started': '/docs/setup',
     '/docs/deploy#stages': '/docs/deploy#environments',
+    '/docs/environment/php#extra-extensions': '/docs/environment/php#missing-extensions',
+    '/docs/environment/php#using-extra-extensions-with-lambda-layers': '/docs/environment/php#missing-extensions',
+    '/docs/environment/php#using-extra-extensions-with-docker': '/docs/environment/php#missing-extensions',
+    '/docs/deploy/docker#extra-php-extensions': '/docs/deploy/docker#php-extensions',
     '/docs/environment/database#accessing-the-internet': '/docs/environment/database#vpc-databases-private-network',
     // The Sentry integration is now maintained by Sentry: sentry/sentry-bref
     '/sentry': 'https://docs.sentry.io/platforms/php/guides/bref/',
