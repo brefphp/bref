@@ -52,7 +52,7 @@ abstract class BrefPhpTestCase extends TestCase
     /**
      * Runs a `bref.php` file and returns the configuration it prints.
      *
-     * @param string                      $code The content of `bref.php`, where `Cloud` and `Laravel` are imported.
+     * @param string                      $code The content of `bref.php`, where `Cloud`, `Laravel` and `Symfony` are imported.
      * @param array<string, string|false> $env  Environment variables, e.g. those set by the `bref` CLI: `BREF_CLI_ENV`, `dev` by default, `false` unsets it.
      */
     protected function brefPhp(string $code, array $env = []): array
@@ -112,7 +112,7 @@ abstract class BrefPhpTestCase extends TestCase
     private function runBrefPhp(string $code, array $env = []): Process
     {
         $autoloader = dirname(__DIR__, 2) . '/vendor/autoload.php';
-        $this->createFile('bref.php', "<?php\n\nrequire " . var_export($autoloader, true) . ";\n\nuse Bref\\Cloud;\nuse Bref\\Cloud\\Laravel;\n\n$code\n");
+        $this->createFile('bref.php', "<?php\n\nrequire " . var_export($autoloader, true) . ";\n\nuse Bref\\Cloud;\nuse Bref\\Cloud\\Laravel;\nuse Bref\\Cloud\\Symfony;\n\n$code\n");
 
         $process = new Process([PHP_BINARY, 'bref.php'], $this->appDir, [
             'BREF_CLI_ENV' => 'dev',
