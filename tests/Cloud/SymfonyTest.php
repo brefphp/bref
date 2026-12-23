@@ -119,12 +119,12 @@ class SymfonyTest extends BrefPhpTestCase
             class_alias(stdClass::class, Bref\Symfony\Messenger\Service\Sqs\SqsConsumer::class);
             $app = new Symfony(name: 'website', php: '8.5');
             $app->addQueue();
-            $app->addQueue('emails', memory: 512, timeout: 60, maxInstances: 5);
+            $app->addQueue('emails', memory: 512, timeout: 60, maxInstances: 5, tmp: 1024);
             PHP);
 
         self::assertSame([
             ['name' => 'default'],
-            ['name' => 'emails', 'memory' => 512, 'timeout' => 60, 'maxInstances' => 5],
+            ['name' => 'emails', 'memory' => 512, 'timeout' => 60, 'maxInstances' => 5, 'tmp' => 1024],
         ], $app['queues']);
     }
 
