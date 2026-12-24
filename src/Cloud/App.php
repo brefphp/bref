@@ -39,6 +39,9 @@ abstract class App
     /** @var list<array{file: string, content: string}> */
     private array $cloudFormation = [];
 
+    /** @var array<string, string> */
+    private array $reusedResources = [];
+
     /** @var list<string|array> */
     private array $securityGroups = [];
 
@@ -152,6 +155,21 @@ abstract class App
     }
 
     /**
+     * Keep the resources of a stack deployed before with `serverless.yml`, instead of replacing them, e.g.
+     * `->reuseResources(['Cdn' => 'websiteCDN060D946D'])`: the CloudFront distribution keeps its domain, and a
+     * bucket its files. `bref deploy --preview` lists the resources to reuse.
+     *
+     * @param array<string, string> $logicalIds The logical IDs of the existing resources in CloudFormation, indexed by the logical IDs of the resources that Bref Cloud creates.
+     */
+    public function reuseResources(array $logicalIds): static
+    {
+        // Bref Cloud checks that they exist
+        $this->reusedResources = array_merge($this->reusedResources, $logicalIds);
+
+        return $this;
+    }
+
+    /**
      * Deploy a function with its own handler, e.g. `->addFunction('inbound-mail', InboundMail::class, sns: Cloud::ref('MailTopic'))`.
      * It has the code, the variables and the permissions of the other functions.
      *
@@ -247,6 +265,7 @@ abstract class App
             'beforeDeploy' => $this->beforeDeploy,
             'permissions' => $this->permissions,
             'cloudFormation' => $this->cloudFormation,
+            'reuseResources' => $this->reusedResources,
             'vpc' => $this->vpc,
             'securityGroups' => $this->securityGroups,
             ...$optionals,
