@@ -23,6 +23,8 @@ class LaravelTest extends BrefPhpTestCase
                     '!.idea/**',
                     '!.git/**',
                     '!.serverless/**',
+                    '!.env',
+                    '!.env.*',
                     '!database/*.sqlite',
                     '!node_modules/**',
                     '!public/build/**',

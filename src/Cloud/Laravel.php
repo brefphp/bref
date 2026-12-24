@@ -17,6 +17,9 @@ class Laravel extends App
         '!.idea/**',
         '!.git/**',
         '!.serverless/**',
+        // Local configuration: the variables and the secrets of the environment replace it
+        '!.env',
+        '!.env.*',
         '!database/*.sqlite',
         '!node_modules/**',
         // Exclude assets except for the files that Laravel reads: the manifests, and the CSS of the fonts that `@fonts` inlines
