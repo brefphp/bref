@@ -159,6 +159,8 @@ abstract class App
      * `->reuseResources(['Cdn' => 'websiteCDN060D946D'])`: the CloudFront distribution keeps its domain, and a
      * bucket its files. `bref deploy --preview` lists the resources to reuse.
      *
+     * Not only for the first deployment: without this call, the next one creates new resources, e.g. an empty bucket.
+     *
      * @param array<string, string> $logicalIds The logical IDs of the existing resources in CloudFormation, indexed by the logical IDs of the resources that Bref Cloud creates.
      */
     public function reuseResources(array $logicalIds): static
