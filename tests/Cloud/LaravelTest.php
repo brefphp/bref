@@ -55,7 +55,7 @@ class LaravelTest extends BrefPhpTestCase
             'healthChecks' => false,
             'assets' => [
                 'path' => realpath($this->appDir . '/public'),
-                'patterns' => ['**', '!*.php', '!.htaccess', '!hot', '!storage'],
+                'patterns' => ['**', '!*.php', '!**/*.php', '!.htaccess', '!**/.htaccess', '!hot', '!storage'],
             ],
             'routing' => [
                 'robots.txt' => '/robots.txt',

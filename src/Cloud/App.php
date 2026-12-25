@@ -307,8 +307,11 @@ abstract class App
 
         $config['assets'] = Cloud::package($assetsPath, [
             '**',
+            // `*` and `.htaccess` only match at the root of the directory
             '!*.php',
+            '!**/*.php',
             '!.htaccess',
+            '!**/.htaccess',
             '!hot',
             // Ignore the public storage symlink
             '!storage',
