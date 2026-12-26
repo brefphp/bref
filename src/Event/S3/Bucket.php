@@ -8,8 +8,8 @@ namespace Bref\Event\S3;
 final class Bucket
 {
     public function __construct(
-        private string $name,
-        private string $arn,
+        private readonly string $name,
+        private readonly string $arn,
     ) {
     }
 

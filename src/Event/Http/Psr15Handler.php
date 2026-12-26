@@ -8,7 +8,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 class Psr15Handler extends HttpHandler
 {
     public function __construct(
-        private RequestHandlerInterface $psr15Handler,
+        private readonly RequestHandlerInterface $psr15Handler,
     ) {
     }
 

@@ -45,8 +45,8 @@ final class FpmHandler extends HttpHandler
 
     private ?Client $client = null;
     private UnixDomainSocket $connection;
-    private string $handler;
-    private string $configFile;
+    private readonly string $handler;
+    private readonly string $configFile;
     /** @var resource|null */
     private $fpm;
     /** The read of the previous response was stopped before its end (see handleRequest()). */

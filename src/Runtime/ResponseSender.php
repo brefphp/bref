@@ -51,10 +51,10 @@ final class ResponseSender implements ResponseStream
      * @param Context|null $context To end the response before the Lambda timeout.
      */
     public function __construct(
-        private string $apiUrl,
-        private string $invocationId,
-        private string $contentType,
-        private ?Context $context = null,
+        private readonly string $apiUrl,
+        private readonly string $invocationId,
+        private readonly string $contentType,
+        private readonly ?Context $context = null,
     ) {
     }
 

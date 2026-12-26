@@ -243,7 +243,7 @@ class HttpHandlerTest extends TestCase
         $handler = new class(function () use (&$log) {
             $log[] = 'after the end';
         }) extends HttpHandler {
-            public function __construct(private Closure $afterEnd)
+            public function __construct(private readonly Closure $afterEnd)
             {
             }
 

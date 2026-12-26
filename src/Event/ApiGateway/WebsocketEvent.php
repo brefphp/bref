@@ -12,14 +12,14 @@ use Bref\Event\LambdaEvent;
  */
 class WebsocketEvent implements LambdaEvent
 {
-    private array $event;
-    private string $routeKey;
+    private readonly array $event;
+    private readonly string $routeKey;
     private string | null $eventType = null;
     private mixed $body = null;
-    private string $connectionId;
-    private string $domainName;
-    private string $apiId;
-    private string $stage;
+    private readonly string $connectionId;
+    private readonly string $domainName;
+    private readonly string $apiId;
+    private readonly string $stage;
 
     /**
      * @throws InvalidLambdaEvent
