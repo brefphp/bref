@@ -342,6 +342,8 @@ final class HttpRequestEvent implements LambdaEvent
         // as the same HTTP_X_FOO variable as `x-foo`, and replace the value set by a proxy
         $headers = array_filter($headers, fn ($name) => ! str_contains((string) $name, '_'), ARRAY_FILTER_USE_KEY);
         $headers = array_change_key_case($headers, CASE_LOWER);
+        // Reserved for the warm-up request of the FPM runtime: a client cannot pass its requests off as the warm-up
+        unset($headers['x-bref-warmup']);
 
         $hasBody = ! empty($this->event['body']);
         // See https://stackoverflow.com/a/5519834/245552
