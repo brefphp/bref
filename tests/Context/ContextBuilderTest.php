@@ -20,9 +20,9 @@ class ContextBuilderTest extends TestCase
 
         $context = $contextBuilder->buildContext();
 
-        $this->assertEquals($expectedAwsRequestId, $context->getAwsRequestId());
-        $this->assertEquals($expectedInvokedFunctionArn, $context->getInvokedFunctionArn());
-        $this->assertEquals($expectedTraceId, $context->getTraceId());
+        $this->assertSame($expectedAwsRequestId, $context->getAwsRequestId());
+        $this->assertSame($expectedInvokedFunctionArn, $context->getInvokedFunctionArn());
+        $this->assertSame($expectedTraceId, $context->getTraceId());
     }
 
     public function test can build empty context()
@@ -31,9 +31,9 @@ class ContextBuilderTest extends TestCase
 
         $context = $contextBuilder->buildContext();
 
-        $this->assertEquals('', $context->getAwsRequestId());
+        $this->assertSame('', $context->getAwsRequestId());
         $this->assertLessThan(0, $context->getRemainingTimeInMillis());
-        $this->assertEquals('', $context->getInvokedFunctionArn());
-        $this->assertEquals('', $context->getTraceId());
+        $this->assertSame('', $context->getInvokedFunctionArn());
+        $this->assertSame('', $context->getTraceId());
     }
 }

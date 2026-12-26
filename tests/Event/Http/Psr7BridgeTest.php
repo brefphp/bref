@@ -523,7 +523,7 @@ class Psr7BridgeTest extends CommonHttpTest
 
     protected function assertProtocol(string $expected): void
     {
-        $this->assertEquals($expected, 'HTTP/' . $this->request->getProtocolVersion());
+        $this->assertSame($expected, 'HTTP/' . $this->request->getProtocolVersion());
         $this->assertEquals($expected, $this->request->getServerParams()['SERVER_PROTOCOL']);
     }
 
@@ -557,7 +557,7 @@ class Psr7BridgeTest extends CommonHttpTest
     {
         $this->assertEquals($expected, $this->request->getServerParams()['REQUEST_URI']);
         // PSR-7 URIs percent-encode the characters that RFC 3986 does not allow, e.g. `[`
-        $this->assertEquals((string) new Uri($expected), (string) $this->request->getUri());
+        $this->assertSame((string) new Uri($expected), (string) $this->request->getUri());
     }
 
     protected function assertHasMultiHeader(bool $expected): void
@@ -583,9 +583,9 @@ class Psr7BridgeTest extends CommonHttpTest
         assert($uploadedFile instanceof UploadedFileInterface);
         $this->assertEquals($filename, $uploadedFile->getClientFilename());
         $this->assertEquals($mimeType, $uploadedFile->getClientMediaType());
-        $this->assertEquals($error, $uploadedFile->getError());
+        $this->assertSame($error, $uploadedFile->getError());
         $this->assertEquals($size, $uploadedFile->getSize());
-        $this->assertEquals($content, $uploadedFile->getStream()->getContents());
+        $this->assertSame($content, $uploadedFile->getStream()->getContents());
     }
 
     protected function assertPathParameters(array $expected): void

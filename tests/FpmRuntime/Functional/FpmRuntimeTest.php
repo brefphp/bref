@@ -25,7 +25,7 @@ class FpmRuntimeTest extends TestCase
         $response = $this->http->request('GET');
 
         $this->assertResponseSuccessful($response);
-        self::assertEquals('Hello world!', $this->getBody($response));
+        self::assertSame('Hello world!', $this->getBody($response));
     }
 
     public function test GET with query parameter()
@@ -33,7 +33,7 @@ class FpmRuntimeTest extends TestCase
         $response = $this->http->request('GET', '?name=Abby');
 
         $this->assertResponseSuccessful($response);
-        self::assertEquals('Hello Abby', $this->getBody($response));
+        self::assertSame('Hello Abby', $this->getBody($response));
     }
 
     public function test stderr do not show in the HTTP response()
@@ -81,7 +81,7 @@ class FpmRuntimeTest extends TestCase
         $response = $this->http->request('GET', '?warning=1');
 
         $this->assertResponseSuccessful($response);
-        self::assertEquals('Hello world!', $this->getBody($response));
+        self::assertSame('Hello world!', $this->getBody($response));
         self::assertStringNotContainsString('This is a test warning', $this->responseAsString($response));
     }
 
@@ -212,7 +212,7 @@ class FpmRuntimeTest extends TestCase
             'body' => $body4Mb,
         ]);
         $this->assertResponseSuccessful($response);
-        self::assertEquals('Received 4Mb', $this->getBody($response));
+        self::assertSame('Received 4Mb', $this->getBody($response));
     }
 
     private function assertResponseSuccessful(ResponseInterface $response): void
