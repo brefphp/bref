@@ -7,13 +7,10 @@ namespace Bref\Event\S3;
  */
 final class Bucket
 {
-    private string $name;
-    private string $arn;
-
-    public function __construct(string $name, string $arn)
-    {
-        $this->name = $name;
-        $this->arn = $arn;
+    public function __construct(
+        private string $name,
+        private string $arn,
+    ) {
     }
 
     public function getName(): string
