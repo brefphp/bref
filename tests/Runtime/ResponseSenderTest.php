@@ -12,7 +12,7 @@ use RuntimeException;
  */
 class ResponseSenderTest extends TestCase
 {
-    private const TOO_BIG = "HTTP/1.1 413 Request Entity Too Large\r\nContent-Type: application/json\r\nContent-Length: 109\r\nConnection: close\r\n\r\n"
+    private const string TOO_BIG = "HTTP/1.1 413 Request Entity Too Large\r\nContent-Type: application/json\r\nContent-Length: 109\r\nConnection: close\r\n\r\n"
         . '{"errorMessage":"Exceeded maximum allowed payload size (6291556 bytes).","errorType":"RequestEntityTooLarge"}';
 
     /** @var resource|null */

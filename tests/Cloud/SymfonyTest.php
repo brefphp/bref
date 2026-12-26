@@ -5,7 +5,7 @@ namespace Bref\Test\Cloud;
 class SymfonyTest extends BrefPhpTestCase
 {
     /** Stands for `bref/symfony-bridge`, which these tests do not install. */
-    private const BRIDGE = 'class_alias(stdClass::class, Bref\SymfonyBridge\BrefKernel::class);';
+    private const string BRIDGE = 'class_alias(stdClass::class, Bref\SymfonyBridge\BrefKernel::class);';
 
     public function test_the_default_configuration()
     {

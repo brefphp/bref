@@ -13,7 +13,7 @@ use RuntimeException;
  */
 final class CronExpression
 {
-    private const FIELDS = [
+    private const array FIELDS = [
         'minutes' => ['min' => 0, 'max' => 59, 'expected' => '0 to 59'],
         'hours' => ['min' => 0, 'max' => 23, 'expected' => '0 to 23'],
         'day of month' => ['min' => 1, 'max' => 31, 'expected' => '1 to 31, `L` for the last day, `15W` for the weekday closest to the 15th, or `?`'],

@@ -11,7 +11,7 @@ use RuntimeException;
 
 class HttpResponseWriterTest extends TestCase
 {
-    private const EVENT_V2 = ['version' => '2.0', 'requestContext' => ['http' => ['method' => 'GET']]];
+    private const array EVENT_V2 = ['version' => '2.0', 'requestContext' => ['http' => ['method' => 'GET']]];
 
     public function test streamed responses are sent as they are written()
     {

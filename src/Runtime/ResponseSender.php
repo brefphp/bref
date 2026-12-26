@@ -22,18 +22,18 @@ final class ResponseSender implements ResponseStream
      * The Runtime API is local and reads as fast as we write, then answers right away:
      * never wait for it until the end of the invocation.
      */
-    private const TIMEOUT_IN_SECONDS = 10;
+    private const int TIMEOUT_IN_SECONDS = 10;
     /**
      * A response still being sent this close to the Lambda timeout is ended with an error: a timeout would
      * also discard the Lambda instance, and the next request would wait for a new one.
      */
-    private const DEADLINE_MARGIN_IN_MS = 1000;
+    private const int DEADLINE_MARGIN_IN_MS = 1000;
     /**
      * Past 6 MB, Lambda throttles streamed responses to 2 MB/s, and the Runtime API only answers the end of
      * the response once the data in flight (5 to 7 MB measured) reached the client: 2.5 to 3.5 s more.
      */
     private const THROTTLED_AFTER_BYTES = 6 * 1024 * 1024;
-    private const THROTTLED_DEADLINE_MARGIN_IN_MS = 5000;
+    private const int THROTTLED_DEADLINE_MARGIN_IN_MS = 5000;
 
     /** @var resource|null */
     private $socket = null;

@@ -22,7 +22,7 @@ use function str_starts_with;
  */
 final class Psr7Bridge
 {
-    private const UPLOADED_FILES_PREFIX = 'bref_upload_';
+    private const string UPLOADED_FILES_PREFIX = 'bref_upload_';
 
     /**
      * Create a PSR-7 server request from an AWS Lambda HTTP event.

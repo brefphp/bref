@@ -34,14 +34,14 @@ use Throwable;
  */
 final class FpmHandler extends HttpHandler
 {
-    private const SOCKET = '/tmp/.bref/php-fpm.sock';
-    private const PID_FILE = '/tmp/.bref/php-fpm.pid';
-    private const CONFIG = '/etc/php/php-fpm.conf';
+    private const string SOCKET = '/tmp/.bref/php-fpm.sock';
+    private const string PID_FILE = '/tmp/.bref/php-fpm.pid';
+    private const string CONFIG = '/etc/php/php-fpm.conf';
     /**
      * We define this constant instead of using the PHP one because that avoids
      * depending on the pcntl extension.
      */
-    private const SIGTERM = 15;
+    private const int SIGTERM = 15;
 
     private ?Client $client = null;
     private UnixDomainSocket $connection;

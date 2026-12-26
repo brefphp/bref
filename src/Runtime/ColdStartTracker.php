@@ -10,8 +10,8 @@ namespace Bref\Runtime;
  */
 class ColdStartTracker
 {
-    private const FILE = '/tmp/.bref-cold-start';
-    private const PROACTIVE_INITIALIZATION_IDLE_THRESHOLD_SECONDS = 0.05;
+    private const string FILE = '/tmp/.bref-cold-start';
+    private const float PROACTIVE_INITIALIZATION_IDLE_THRESHOLD_SECONDS = 0.05;
 
     private static bool $currentInvocationIsColdStart = false;
     private static ?float $coldStartBeginningTime = null;

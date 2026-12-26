@@ -8,7 +8,7 @@ use ReflectionProperty;
 
 class ColdStartTrackerTest extends TestCase
 {
-    private const COLD_START_FILE = '/tmp/.bref-cold-start';
+    private const string COLD_START_FILE = '/tmp/.bref-cold-start';
 
     protected function setUp(): void
     {

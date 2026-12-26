@@ -24,7 +24,7 @@ final class HttpResponseWriter
      *
      * @internal Used by the Bref runtime.
      */
-    public const STREAMED_CONTENT_TYPE = 'application/vnd.awslambda.http-integration-response';
+    public const string STREAMED_CONTENT_TYPE = 'application/vnd.awslambda.http-integration-response';
 
     private ?int $statusCode = null;
     /** @var array<string|string[]> */
