@@ -6,6 +6,7 @@ use Bref\Bref;
 use Bref\LazySecretsLoader;
 use Bref\Runtime\ColdStartTracker;
 use Bref\Runtime\LambdaRuntime;
+use Bref\Runtime\Tideways;
 use Throwable;
 
 /**
@@ -24,6 +25,8 @@ class Main
         }
 
         LazySecretsLoader::loadSecretEnvironmentVariables();
+
+        Tideways::register('function');
 
         Bref::events()->beforeStartup();
 
