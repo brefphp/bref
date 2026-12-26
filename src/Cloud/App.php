@@ -51,6 +51,9 @@ abstract class App
     /** The Dockerfile of `useDockerfile()`, as an absolute path. */
     private ?string $dockerfile = null;
 
+    /** @var list<string> The options of `docker build`. */
+    private array $dockerOptions = [];
+
     /**
      * See the subclasses for the documentation of the parameters.
      */
@@ -218,15 +221,17 @@ abstract class App
      * above 250 MB, or that need system packages. The image is built on this machine, with Docker.
      * The PHP version is the one of the image, and `.dockerignore` replaces `patterns`.
      *
-     * @param string $path The Dockerfile: an absolute path, or relative to `rootPath`, which is the build context.
+     * @param string   $path    The Dockerfile: an absolute path, or relative to `rootPath`, which is the build context.
+     * @param string[] $options Options of `docker build`, e.g. `['--target=prod', '--build-arg=NODE_VERSION=24']`. Their paths are relative to `rootPath`.
      */
-    public function useDockerfile(string $path = 'Dockerfile'): static
+    public function useDockerfile(string $path = 'Dockerfile', array $options = []): static
     {
         $file = realpath($this->absolutePath($path));
         if ($file === false || ! is_file($file)) {
             throw new RuntimeException("The Dockerfile `$path` does not exist in `{$this->rootPath}`");
         }
         $this->dockerfile = $file;
+        $this->dockerOptions = array_values($options);
 
         return $this;
     }
@@ -279,7 +284,7 @@ abstract class App
             'region' => $this->region,
             // The CLI builds the image, and Bref Cloud replaces this with its URI
             ...($this->dockerfile !== null
-                ? ['image' => ['path' => realpath($this->rootPath), 'dockerfile' => $this->dockerfile]]
+                ? ['image' => array_filter(['path' => realpath($this->rootPath), 'dockerfile' => $this->dockerfile, 'options' => $this->dockerOptions])]
                 : ['package' => Cloud::package($this->rootPath, $this->patterns)]),
             'variables' => $this->variables,
             ...$settings,

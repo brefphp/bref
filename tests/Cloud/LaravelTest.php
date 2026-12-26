@@ -491,6 +491,18 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['path' => $root, 'dockerfile' => "$root/docker/lambda.Dockerfile"], $app['image']);
     }
 
+    public function test a Dockerfile with build options()
+    {
+        $this->createFile('Dockerfile', 'FROM bref/php-85:4');
+
+        $app = $this->app(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))->useDockerfile(options: ['--target=prod', '--secret=id=composer,src=auth.json']);
+            PHP);
+
+        self::assertSame(['--target=prod', '--secret=id=composer,src=auth.json'], $app['image']['options']);
+    }
+
     public function test the Dockerfile must exist()
     {
         $this->assertBrefPhpFails(<<<'PHP'
