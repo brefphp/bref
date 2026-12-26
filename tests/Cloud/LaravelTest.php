@@ -431,6 +431,18 @@ class LaravelTest extends BrefPhpTestCase
         );
     }
 
+    public function test reused resources()
+    {
+        $app = $this->app(<<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'my-app', php: '8.5'))
+                ->reuseResources(['Cdn' => 'websiteCDN060D946D'])
+                ->reuseResources(['Storage' => 'storageBucketFBC61555']);
+            PHP);
+
+        self::assertSame(['Cdn' => 'websiteCDN060D946D', 'Storage' => 'storageBucketFBC61555'], $app['reuseResources']);
+    }
+
     public function test functions()
     {
         $app = $this->app(<<<'PHP'
