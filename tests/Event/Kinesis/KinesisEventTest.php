@@ -17,8 +17,6 @@ class KinesisEventTest extends TestCase
             'data' => 1,
         ];
 
-        $date = new \DateTime('2020-04-28T05:20:20.453000Z');
-
         // Act
         $event = new KinesisEvent($rawEvent);
         $record = $event->getRecords()[0];
@@ -28,7 +26,7 @@ class KinesisEventTest extends TestCase
         $this->assertSame('bref-1', $record->getPartitionKey());
         $this->assertSame('eyJicmVmIjoxLCJkYXRhIjoxfQ==', $record->getRawData());
         $this->assertSame($data, $record->getData());
-        $this->assertSame($date->format('U.u'), $record->getApproximateArrivalTime()->format('U.u'));
+        $this->assertSame('1588051220.453000', $record->getApproximateArrivalTime()->format('U.u'));
     }
 
     public function test_whole_second_arrival_time(): void
