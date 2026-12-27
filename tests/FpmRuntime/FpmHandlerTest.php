@@ -1279,7 +1279,7 @@ Year,Make,Model
                 'httpMethod' => 'GET',
             ], $this->fakeContext);
             $this->fail('No exception was thrown');
-        } catch (Timeout $e) {
+        } catch (Timeout) {
             // A single line starting with the request ID: Lambda turns each line into a separate log event
             self::assertMatchesRegularExpression('/^abc The PHP script timed out\. [^\n]+\n$/', ob_get_contents());
 
@@ -1309,7 +1309,7 @@ Year,Make,Model
                 'httpMethod' => 'GET',
             ], new Context('abc', time(), 'abc', 'abc'));
             $this->fail('No exception was thrown');
-        } catch (Timeout $e) {
+        } catch (Timeout) {
             $this->markTestSkipped('We can no longer test this since proc_open skips output buffering, we cannot capture the logs');
 //            $logs = ob_get_contents();
 //            self::assertStringContainsString('This is a log message', $logs);

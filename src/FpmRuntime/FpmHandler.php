@@ -256,7 +256,7 @@ final class FpmHandler extends HttpHandler
             $socketId = $this->client->sendAsyncRequest($this->connection, new FastCgiRequest('GET', __DIR__ . '/idle.php', ''));
             $this->client->readResponse($socketId, $timeoutDelayInMs);
         } catch (Throwable $e) {
-            echo "{$context->getAwsRequestId()} The PHP script was still running after its response when the Lambda invocation was about to time out. Bref will now restart PHP-FPM. Original exception message: " . get_class($e) . " {$e->getMessage()}\n";
+            echo "{$context->getAwsRequestId()} The PHP script was still running after its response when the Lambda invocation was about to time out. Bref will now restart PHP-FPM. Original exception message: " . $e::class . " {$e->getMessage()}\n";
             $this->stop();
             $this->start();
         }
@@ -313,7 +313,7 @@ final class FpmHandler extends HttpHandler
         } catch (Throwable $e) {
             printf(
                 "Error communicating with PHP-FPM to read the HTTP response. Bref will restart PHP-FPM now. Original exception message: %s %s\n",
-                get_class($e),
+                $e::class,
                 $e->getMessage()
             );
 

@@ -35,7 +35,7 @@ class KafkaEvent implements Event\LambdaEvent
         return array_map(function ($record): KafkaRecord {
             try {
                 return new KafkaRecord($record);
-            } catch (InvalidArgumentException $e) {
+            } catch (InvalidArgumentException) {
                 throw new InvalidLambdaEvent('Kafka', $this->event);
             }
         }, array_merge(...array_values($this->event['records'])));

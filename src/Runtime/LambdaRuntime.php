@@ -289,7 +289,7 @@ final class LambdaRuntime
 
         $url = "http://$this->apiUrl/2018-06-01/runtime/invocation/$invocationId/error";
         $this->postJson($url, [
-            'errorType' => get_class($error),
+            'errorType' => $error::class,
             'errorMessage' => $error->getMessage(),
             'stackTrace' => explode(PHP_EOL, $error->getTraceAsString()),
         ], jsonFlags: self::ERROR_JSON_FLAGS);
@@ -312,18 +312,18 @@ final class LambdaRuntime
             $traceAsArray = explode(PHP_EOL, $error->getTraceAsString());
             $data = [
                 'errorMessage' => $error->getMessage(),
-                'errorType' => get_class($error),
+                'errorType' => $error::class,
                 // Only in the logs: Function URLs in RESPONSE_STREAM mode show the init error to the client
                 'stackTrace' => [],
             ];
             printf(
                 "Fatal error: %s in %s:%d\n %s\n",
-                get_class($error) . ': ' . $error->getMessage(),
+                $error::class . ': ' . $error->getMessage(),
                 $error->getFile(),
                 $error->getLine(),
                 json_encode([
                     'message' => $error->getMessage(),
-                    'type' => get_class($error),
+                    'type' => $error::class,
                     'stackTrace' => $traceAsArray,
                 ], JSON_THROW_ON_ERROR | self::ERROR_JSON_FLAGS),
             );
@@ -504,7 +504,7 @@ final class LambdaRuntime
     {
         $stackTraceAsArray = explode(PHP_EOL, $error->getTraceAsString());
         $errorFormatted = [
-            'errorType' => get_class($error),
+            'errorType' => $error::class,
             'errorMessage' => $error->getMessage(),
             'stack' => $stackTraceAsArray,
         ];
@@ -515,7 +515,7 @@ final class LambdaRuntime
             do {
                 $previousError = $previousError->getPrevious();
                 $previousErrors[] = [
-                    'errorType' => get_class($previousError),
+                    'errorType' => $previousError::class,
                     'errorMessage' => $previousError->getMessage(),
                     'stack' => explode(PHP_EOL, $previousError->getTraceAsString()),
                 ];

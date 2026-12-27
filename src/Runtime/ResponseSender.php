@@ -165,9 +165,9 @@ final class ResponseSender implements ResponseStream
         $end = "0\r\n";
         if ($error) {
             // Without the stack trace that the error endpoint gets: trailers are meant to stay small
-            $end .= 'Lambda-Runtime-Function-Error-Type: ' . get_class($error) . "\r\n"
+            $end .= 'Lambda-Runtime-Function-Error-Type: ' . $error::class . "\r\n"
                 . 'Lambda-Runtime-Function-Error-Body: ' . base64_encode((string) json_encode([
-                    'errorType' => get_class($error),
+                    'errorType' => $error::class,
                     'errorMessage' => $error->getMessage(),
                 ], JSON_INVALID_UTF8_SUBSTITUTE)) . "\r\n";
         }
