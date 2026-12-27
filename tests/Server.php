@@ -176,7 +176,7 @@ class Server
                 'timeout'         => 5,
             ]);
             return true;
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return false;
         }
     }
