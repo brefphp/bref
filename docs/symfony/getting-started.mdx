@@ -85,6 +85,30 @@ use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 }
 ```
 
+If your kernel must extend another class than the Symfony `Kernel`, use `BrefKernelTrait` instead of extending `BrefKernel`:
+
+```diff filename="src/Kernel.php"
++ use Bref\SymfonyBridge\BrefKernelTrait;
+
+class Kernel extends CustomKernel
+{
++    use BrefKernelTrait;
+}
+```
+
+If that class also uses `MicroKernelTrait`, tell PHP to use the methods of `BrefKernelTrait`:
+
+```php filename="src/Kernel.php"
+class Kernel extends CustomKernel
+{
+    use MicroKernelTrait, BrefKernelTrait {
+        BrefKernelTrait::getCacheDir insteadof MicroKernelTrait;
+        BrefKernelTrait::getShareDir insteadof MicroKernelTrait;
+        BrefKernelTrait::getLogDir insteadof MicroKernelTrait;
+    }
+}
+```
+
 ## Deployment
 
 Let's deploy the application to AWS Lambda:

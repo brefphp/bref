@@ -182,6 +182,22 @@ class SymfonyTest extends BrefPhpTestCase
             PHP, 'App\Kernel must extend Bref\SymfonyBridge\BrefKernel');
     }
 
+    public function test_the_kernel_can_use_the_trait_of_the_bridge()
+    {
+        $app = $this->symfony(<<<'PHP'
+            trait BrefKernelTrait {
+                protected function prepareCacheDir(string $readOnlyDir, string $writeDir): void {}
+            }
+            class CustomKernel extends ArrayObject {
+                use BrefKernelTrait;
+            }
+            class_alias(CustomKernel::class, 'App\Kernel');
+            new Symfony(name: 'website', php: '8.5');
+            PHP);
+
+        self::assertSame('website', $app['name']);
+    }
+
     private function symfony(string $code): array
     {
         return $this->app("Cloud::team('acme');\n" . self::BRIDGE . "\n" . $code);
