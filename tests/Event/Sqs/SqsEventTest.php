@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 class SqsEventTest extends TestCase
 {
-    public function test canonical case()
+    public function test canonical case(): void
     {
         $event = json_decode(file_get_contents(__DIR__ . '/sqs.json'), true);
         $event = new SqsEvent($event);
@@ -35,7 +35,7 @@ class SqsEventTest extends TestCase
         $this->assertSame('AQEBzWwaftRI0KuVm4tP+/7q1rGgNqicHq...', $record->getReceiptHandle());
     }
 
-    public function test invalid event()
+    public function test invalid event(): void
     {
         $this->expectException(InvalidLambdaEvent::class);
         $this->expectExceptionMessage("This handler expected to be invoked with a SQS event (check that you are using the correct Bref runtime: https://bref.sh/docs/runtimes/#bref-runtimes).\nInstead, the handler was invoked with invalid event data");

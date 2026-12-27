@@ -57,7 +57,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         parent::tearDown();
     }
 
-    public function test basic behavior()
+    public function test basic behavior(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -69,7 +69,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertInvocationResult(['hello' => 'world']);
     }
 
-    public function test handler receives context()
+    public function test handler receives context(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -83,7 +83,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         ]);
     }
 
-    public function test exceptions in the handler result in an invocation error()
+    public function test exceptions in the handler result in an invocation error(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -96,7 +96,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertErrorInLogs('RuntimeException', 'This is an exception');
     }
 
-    public function test nested exceptions in the handler result in an invocation error()
+    public function test nested exceptions in the handler result in an invocation error(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -112,7 +112,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         ]);
     }
 
-    public function test a streamed response is sent chunk by chunk()
+    public function test a streamed response is sent chunk by chunk(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -128,7 +128,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertFalse($response->hasHeader('lambda-runtime-function-error-type'));
     }
 
-    public function test a streamed response can push its chunks()
+    public function test a streamed response can push its chunks(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -140,7 +140,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertSame('Hello world!', $this->streamedResponse()->getBody()->__toString());
     }
 
-    public function test a streamed response that fails before its first byte is an invocation error()
+    public function test a streamed response that fails before its first byte is an invocation error(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -152,7 +152,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertInvocationErrorResult('RuntimeException', 'Failure before the first byte');
     }
 
-    public function test a streamed response that fails after its first byte reports the error in the trailers()
+    public function test a streamed response that fails after its first byte reports the error in the trailers(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -171,7 +171,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertErrorInLogs('RuntimeException', 'Failure in the middle');
     }
 
-    public function test a result started right away reports a failure before its first byte in the trailers()
+    public function test a result started right away reports a failure before its first byte in the trailers(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -187,7 +187,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertErrorInLogs('RuntimeException', 'Failure before the first byte');
     }
 
-    public function test init errors are reported without their stack trace()
+    public function test init errors are reported without their stack trace(): void
     {
         Server::enqueue([new Response(202)]);
 
@@ -216,7 +216,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertStringContainsString('stackTrace', $process->getOutput());
     }
 
-    public function test a streamed response still being sent close to the timeout is ended with an error()
+    public function test a streamed response still being sent close to the timeout is ended with an error(): void
     {
         // Less than 1 second left
         $this->givenAnEvent(['Hello' => 'world!'], (int) (microtime(true) * 1000) + 500);
@@ -240,7 +240,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertErrorInLogs(ResponseTimedOut::class, (new ResponseTimedOut)->getMessage());
     }
 
-    public function test big streamed responses are ended earlier before the timeout()
+    public function test big streamed responses are ended earlier before the timeout(): void
     {
         // 3 seconds left: enough for a small response, not for a big one throttled by Lambda
         $this->givenAnEvent(['Hello' => 'world!'], (int) (microtime(true) * 1000) + 3000);
@@ -256,7 +256,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertSame(ResponseTimedOut::class, $response->getHeaderLine('lambda-runtime-function-error-type'));
     }
 
-    public function test a response produced before the timeout is sent even close to it()
+    public function test a response produced before the timeout is sent even close to it(): void
     {
         $this->givenAnEvent(['Hello' => 'world!'], (int) (microtime(true) * 1000) + 500);
 
@@ -265,7 +265,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertInvocationResult(['Hello' => 'world!']);
     }
 
-    public function test a result can end before the handler finishes()
+    public function test a result can end before the handler finishes(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -310,7 +310,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         return $response;
     }
 
-    public function test errors on Function URLs are a 500 without details()
+    public function test errors on Function URLs are a 500 without details(): void
     {
         putenv('BREF_RESPONSE_STREAMING=1');
         $this->givenAnEvent(['requestContext' => ['domainName' => 'abc.lambda-url.eu-west-3.on.aws']]);
@@ -328,7 +328,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertSame('RuntimeException', $response->getHeaderLine('lambda-runtime-function-error-type'));
     }
 
-    public function test an empty streamed response is sent()
+    public function test an empty streamed response is sent(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
@@ -338,7 +338,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertSame('', $this->streamedResponse()->getBody()->__toString());
     }
 
-    public function test streamed chunks are sent intact()
+    public function test streamed chunks are sent intact(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
         // Looks like the end of a chunked body, and binary data
@@ -351,7 +351,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertSame($tricky . $big . $tricky, $this->streamedResponse()->getBody()->__toString());
     }
 
-    public function test a streamed response refused for its size throws a clear error()
+    public function test a streamed response refused for its size throws a clear error(): void
     {
         Server::enqueue([
             new Response(200, ['lambda-runtime-aws-request-id' => '1'], '{ "Hello": "world!"}'),
@@ -366,7 +366,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertErrorInLogs(ResponseTooBig::class, 'The Lambda response is too big and above the limit');
     }
 
-    public function test the invocation after a failed stream can report its own failure()
+    public function test the invocation after a failed stream can report its own failure(): void
     {
         $this->givenAnEvent(['Hello' => 'world!']);
         $this->runtime->processNextEvent(fn () => $this->resultWithChunks((function () {
@@ -384,7 +384,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertInvocationErrorResult('RuntimeException', 'Failure before the first byte');
     }
 
-    public function test errors on Function URLs without response streaming use the error endpoint()
+    public function test errors on Function URLs without response streaming use the error endpoint(): void
     {
         $this->givenAnEvent(['requestContext' => ['domainName' => 'abc.lambda-url.eu-west-3.on.aws']]);
 
@@ -396,7 +396,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertInvocationErrorResult('RuntimeException', 'Failure');
     }
 
-    public function test HTTP responses are streamed to Function URLs with response streaming()
+    public function test HTTP responses are streamed to Function URLs with response streaming(): void
     {
         putenv('BREF_RESPONSE_STREAMING=1');
         $this->givenAnEvent($this->functionUrlEvent());
@@ -411,7 +411,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         );
     }
 
-    public function test HTTP responses are streamed to REST APIs with response streaming()
+    public function test HTTP responses are streamed to REST APIs with response streaming(): void
     {
         putenv('BREF_RESPONSE_STREAMING=1');
         $this->givenAnEvent([
@@ -434,7 +434,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         );
     }
 
-    public function test HTTP responses are buffered for Function URLs without response streaming()
+    public function test HTTP responses are buffered for Function URLs without response streaming(): void
     {
         // The default mode of Function URLs (`BUFFERED`) would show an empty body with the streamed format
         $this->givenAnEvent($this->functionUrlEvent());
@@ -446,7 +446,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertSame('Hello world!', json_decode($response->getBody()->__toString(), true)['body']);
     }
 
-    public function test HTTP responses are buffered for the invokers that cannot stream()
+    public function test HTTP responses are buffered for the invokers that cannot stream(): void
     {
         putenv('BREF_RESPONSE_STREAMING=1');
         $event = $this->functionUrlEvent();
@@ -480,7 +480,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         };
     }
 
-    public function test a Function URL response failing in the middle is truncated()
+    public function test a Function URL response failing in the middle is truncated(): void
     {
         putenv('BREF_RESPONSE_STREAMING=1');
         $this->givenAnEvent([
@@ -508,7 +508,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertSame('RuntimeException', $response->getHeaderLine('lambda-runtime-function-error-type'));
     }
 
-    public function test an error is thrown if the runtime API returns a wrong response()
+    public function test an error is thrown if the runtime API returns a wrong response(): void
     {
         $this->expectExceptionMessageMatches('/Failed to fetch next Lambda invocation: The requested URL returned error: 404/');
         Server::enqueue([
@@ -525,7 +525,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         });
     }
 
-    public function test an error is thrown if the invocation id is missing()
+    public function test an error is thrown if the invocation id is missing(): void
     {
         $this->expectExceptionMessage('Failed to determine the Lambda invocation ID');
         Server::enqueue([
@@ -540,7 +540,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         });
     }
 
-    public function test an error is thrown if the invocation body is empty()
+    public function test an error is thrown if the invocation body is empty(): void
     {
         $this->expectExceptionMessage('Empty Lambda runtime API response');
         Server::enqueue([
@@ -556,7 +556,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         });
     }
 
-    public function test a wrong response from the runtime API turns the invocation into an error()
+    public function test a wrong response from the runtime API turns the invocation into an error(): void
     {
         Server::enqueue([
             new Response( // lambda event
@@ -603,7 +603,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
      * Special test for 413 because we want to show a specific error message (it might be hitting the 6MB limit)
      * and we want to skip reporting the error to the Lambda API.
      */
-    public function test a 413 response from the runtime API throws a clear error()
+    public function test a 413 response from the runtime API throws a clear error(): void
     {
         Server::enqueue([
             new Response( // lambda event
@@ -638,7 +638,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         $this->assertErrorInLogs(ResponseTooBig::class, 'The Lambda response is too big and above the limit');
     }
 
-    public function test function results that cannot be encoded are reported as invocation errors()
+    public function test function results that cannot be encoded are reported as invocation errors(): void
     {
         $this->givenAnEvent(['hello' => 'world!']);
 
@@ -655,7 +655,7 @@ ERROR;
         $this->assertErrorInLogs('Exception', $message);
     }
 
-    public function test exceptions with invalid UTF8 in their message are reported as invocation errors()
+    public function test exceptions with invalid UTF8 in their message are reported as invocation errors(): void
     {
         $this->givenAnEvent(['hello' => 'world!']);
 
@@ -671,7 +671,7 @@ ERROR;
         ]);
     }
 
-    public function test generic event handler()
+    public function test generic event handler(): void
     {
         $handler = new class() implements Handler {
             public function handle(mixed $event, Context $context): mixed
@@ -687,7 +687,7 @@ ERROR;
         $this->assertInvocationResult(['foo' => 'bar']);
     }
 
-    public function test SQS event handler()
+    public function test SQS event handler(): void
     {
         $handler = new class() extends SqsHandler {
             public SqsEvent $event;
@@ -705,7 +705,7 @@ ERROR;
         $this->assertEquals(new SqsEvent($eventData), $handler->event);
     }
 
-    public function test SNS event handler()
+    public function test SNS event handler(): void
     {
         $handler = new class() extends SnsHandler {
             public SnsEvent $event;
@@ -723,7 +723,7 @@ ERROR;
         $this->assertEquals(new SnsEvent($eventData), $handler->event);
     }
 
-    public function test S3 event handler()
+    public function test S3 event handler(): void
     {
         $handler = new class() extends S3Handler {
             public S3Event $event;
@@ -741,7 +741,7 @@ ERROR;
         $this->assertEquals(new S3Event($eventData), $handler->event);
     }
 
-    public function test PSR15 event handler()
+    public function test PSR15 event handler(): void
     {
         $handler = new class() implements RequestHandlerInterface {
             public ServerRequestInterface $request;
@@ -773,7 +773,7 @@ ERROR;
         ]);
     }
 
-    public function test EventBridge event handler()
+    public function test EventBridge event handler(): void
     {
         $handler = new class() extends EventBridgeHandler {
             public EventBridgeEvent $event;
@@ -791,7 +791,7 @@ ERROR;
         $this->assertEquals(new EventBridgeEvent($eventData), $handler->event);
     }
 
-    public function test exceptions in beforeInvoke result in an invocation error()
+    public function test exceptions in beforeInvoke result in an invocation error(): void
     {
         Bref::events()->subscribe(new class extends BrefEventSubscriber {
             public function beforeInvoke(mixed ...$params): void
@@ -813,7 +813,7 @@ ERROR;
      * Once we reported to Lambda that the execution was successful, we should not report a failure.
      * So any exception in `afterInvoke` should not be reported as a failure.
      */
-    public function test a failure in afterInvoke after a success does not signal a failure()
+    public function test a failure in afterInvoke after a success does not signal a failure(): void
     {
         Bref::events()->subscribe(new class extends BrefEventSubscriber {
             public function afterInvoke(mixed ...$params): void
@@ -837,7 +837,7 @@ ERROR;
         $this->assertSame('http://localhost:8126/2018-06-01/runtime/invocation/1/response', $eventSuccessResponse->getUri()->__toString());
     }
 
-    public function test a failure in afterInvoke after a failure does not crash the runtime()
+    public function test a failure in afterInvoke after a failure does not crash the runtime(): void
     {
         Bref::events()->subscribe(new class extends BrefEventSubscriber {
             public function afterInvoke(mixed ...$params): void
@@ -857,7 +857,7 @@ ERROR;
         $this->assertStringContainsString('Invoke Error	{"errorType":"Exception","errorMessage":"This is an exception in afterInvoke","stack":', $this->output());
     }
 
-    public function test request id env variables()
+    public function test request id env variables(): void
     {
         $this->givenAnEvent([]);
 

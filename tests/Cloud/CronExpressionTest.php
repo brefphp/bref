@@ -12,7 +12,7 @@ class CronExpressionTest extends TestCase
 {
     /** All of them were accepted by EventBridge. */
     #[DataProvider('validExpressions')]
-    public function test_valid_expressions(string $expression)
+    public function test_valid_expressions(string $expression): void
     {
         self::assertSame("cron($expression)", CronExpression::parse($expression));
     }
@@ -51,13 +51,13 @@ class CronExpressionTest extends TestCase
         }
     }
 
-    public function test_extra_spaces_are_removed()
+    public function test_extra_spaces_are_removed(): void
     {
         self::assertSame('cron(0 8 * * ? *)', CronExpression::parse(' 0  8 * * ? * '));
     }
 
     #[DataProvider('invalidExpressions')]
-    public function test_invalid_expressions(string $expression, string $expectedError)
+    public function test_invalid_expressions(string $expression, string $expectedError): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage($expectedError);

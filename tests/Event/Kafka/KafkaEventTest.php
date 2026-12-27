@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 final class KafkaEventTest extends TestCase
 {
-    public function test canonical case()
+    public function test canonical case(): void
     {
         $event = json_decode(file_get_contents(__DIR__ . '/kafka.json'), true);
         $event = new KafkaEvent($event);
@@ -29,7 +29,7 @@ final class KafkaEventTest extends TestCase
         );
     }
 
-    public function test invalid event()
+    public function test invalid event(): void
     {
         $this->expectException(InvalidLambdaEvent::class);
         $this->expectExceptionMessage("This handler expected to be invoked with a Kafka event (check that you are using the correct Bref runtime: https://bref.sh/docs/runtimes/#bref-runtimes).\nInstead, the handler was invoked with invalid event data");

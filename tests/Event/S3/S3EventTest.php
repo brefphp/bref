@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 class S3EventTest extends TestCase
 {
-    public function test canonical case()
+    public function test canonical case(): void
     {
         $event = json_decode(file_get_contents(__DIR__ . '/s3.json'), true);
 
@@ -23,7 +23,7 @@ class S3EventTest extends TestCase
         $this->assertSame(1024, $record->getObject()->getSize());
     }
 
-    public function test with versionId()
+    public function test with versionId(): void
     {
         $event = json_decode(file_get_contents(__DIR__ . '/s3-versionId.json'), true);
 
@@ -31,14 +31,14 @@ class S3EventTest extends TestCase
         $this->assertSame('096fKKXTRTtl3on89fVO.nfljtsv6qko', $record->getObject()->getVersionId());
     }
 
-    public function test invalid event()
+    public function test invalid event(): void
     {
         $this->expectException(InvalidLambdaEvent::class);
         $this->expectExceptionMessage("This handler expected to be invoked with a S3 event (check that you are using the correct Bref runtime: https://bref.sh/docs/runtimes/#bref-runtimes).\nInstead, the handler was invoked with invalid event data");
         new S3Event([]);
     }
 
-    public function test event without size attribute()
+    public function test event without size attribute(): void
     {
         $event = json_decode(file_get_contents(__DIR__ . '/s3-object-removed.json'), true);
 

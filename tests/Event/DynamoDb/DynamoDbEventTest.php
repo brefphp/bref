@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 class DynamoDbEventTest extends TestCase
 {
-    public function test_canonical_case()
+    public function test_canonical_case(): void
     {
         // Arrange
         $event = json_decode(file_get_contents(__DIR__ . '/dynamodb.json'), true);
@@ -30,7 +30,7 @@ class DynamoDbEventTest extends TestCase
         $this->assertSame('NEW_IMAGE', $record->getStreamViewType());
     }
 
-    public function test_old_image()
+    public function test_old_image(): void
     {
         // Arrange
         $event = json_decode(file_get_contents(__DIR__ . '/dynamodb.json'), true);
@@ -55,7 +55,7 @@ class DynamoDbEventTest extends TestCase
         $this->assertSame('NEW_IMAGE', $record->getStreamViewType());
     }
 
-    public function test_new_and_old_images()
+    public function test_new_and_old_images(): void
     {
         // Arrange
         $event = json_decode(file_get_contents(__DIR__ . '/dynamodb.json'), true);
@@ -84,7 +84,7 @@ class DynamoDbEventTest extends TestCase
         $this->assertSame('NEW_AND_OLD_IMAGES', $record->getStreamViewType());
     }
 
-    public function test_keys_only()
+    public function test_keys_only(): void
     {
         // Arrange
         $event = json_decode(file_get_contents(__DIR__ . '/dynamodb.json'), true);

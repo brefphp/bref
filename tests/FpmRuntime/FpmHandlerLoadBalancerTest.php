@@ -31,7 +31,7 @@ final class FpmHandlerLoadBalancerTest extends TestCase
      * sending to Lambda. conditions[survey][0][values][] was suppose to have multiple values, but
      * only 23 was kept.
      */
-    public function test alb query strings()
+    public function test alb query strings(): void
     {
         $loadBalancerEvent = file_get_contents(__DIR__ . '/fixtures/alb-query-string.json');
 
@@ -51,7 +51,7 @@ final class FpmHandlerLoadBalancerTest extends TestCase
      * Same as `test alb query strings`. However, this time the query strings are URL encoded.
      * Multi value is not enabled.
      */
-    public function test alb query strings encoded()
+    public function test alb query strings encoded(): void
     {
         $loadBalancerEvent = file_get_contents(__DIR__ . '/fixtures/alb-query-string-encoded.json');
 
@@ -65,7 +65,7 @@ final class FpmHandlerLoadBalancerTest extends TestCase
         self::assertSame('101', $body['$_GET']['filter']['destination'][0]);
     }
 
-    public function test alb query strings mixed encoding()
+    public function test alb query strings mixed encoding(): void
     {
         $loadBalancerEvent = file_get_contents(__DIR__ . '/fixtures/alb-query-string-mixed-encoding.json');
 
@@ -77,7 +77,7 @@ final class FpmHandlerLoadBalancerTest extends TestCase
         self::assertSame('106', $body['$_GET']['filter']['destination'][0]);
     }
 
-    public function test alb query strings with multi value enabled()
+    public function test alb query strings with multi value enabled(): void
     {
         $loadBalancerEvent = file_get_contents(__DIR__ . '/fixtures/alb-multi-value-query-string.json');
 
@@ -95,7 +95,7 @@ final class FpmHandlerLoadBalancerTest extends TestCase
         self::assertSame('date_email_sent', $body['$_GET']['period']['survey']['field']);
     }
 
-    public function test alb query strings encoded with multi value enabled()
+    public function test alb query strings encoded with multi value enabled(): void
     {
         $loadBalancerEvent = file_get_contents(__DIR__ . '/fixtures/alb-multi-value-query-string-encoded.json');
 
@@ -109,7 +109,7 @@ final class FpmHandlerLoadBalancerTest extends TestCase
         self::assertSame('month', $body['$_GET']['date_increment']);
     }
 
-    public function test alb query strings with multi value enabled includes numeric keys()
+    public function test alb query strings with multi value enabled includes numeric keys(): void
     {
         $loadBalancerEvent = file_get_contents(__DIR__ . '/fixtures/alb-multi-value-query-string-with-numeric-keys.json');
 

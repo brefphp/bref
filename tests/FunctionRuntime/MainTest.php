@@ -25,7 +25,7 @@ class MainTest extends RuntimeTestCase
         parent::tearDown();
     }
 
-    public function test BREF_LOOP_MAX disables OPcache file update protection()
+    public function test BREF_LOOP_MAX disables OPcache file update protection(): void
     {
         putenv('BREF_LOOP_MAX=100');
 
@@ -38,7 +38,7 @@ class MainTest extends RuntimeTestCase
         $this->assertSame('0', ini_get('opcache.file_update_protection'));
     }
 
-    public function test OPcache settings are unchanged without BREF_LOOP_MAX()
+    public function test OPcache settings are unchanged without BREF_LOOP_MAX(): void
     {
         $fileUpdateProtection = ini_get('opcache.file_update_protection');
 

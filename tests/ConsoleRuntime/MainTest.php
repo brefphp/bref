@@ -20,7 +20,7 @@ class MainTest extends RuntimeTestCase
         putenv('_HANDLER=console.php');
     }
 
-    public function test happy path()
+    public function test happy path(): void
     {
         $this->givenAnEvent('');
 
@@ -36,7 +36,7 @@ class MainTest extends RuntimeTestCase
         ]);
     }
 
-    public function test failure()
+    public function test failure(): void
     {
         $this->givenAnEvent('fail');
 
@@ -49,7 +49,7 @@ class MainTest extends RuntimeTestCase
         $this->assertInvocationErrorResult(CommandFailed::class, "Hello world!\nFailure\n");
     }
 
-    public function test trims output to stay under the 6MB limit of Lambda()
+    public function test trims output to stay under the 6MB limit of Lambda(): void
     {
         $this->givenAnEvent('flood');
 
@@ -69,7 +69,7 @@ class MainTest extends RuntimeTestCase
         $this->assertEquals(0, $result['exitCode']);
     }
 
-    public function test the object event without the stream flag returns the output at the end()
+    public function test the object event without the stream flag returns the output at the end(): void
     {
         $this->givenAnEvent(['cli' => '']);
 
@@ -85,7 +85,7 @@ class MainTest extends RuntimeTestCase
         ]);
     }
 
-    public function test subscribers receive the exit code and the output after the command()
+    public function test subscribers receive the exit code and the output after the command(): void
     {
         $subscriber = new class extends BrefEventSubscriber {
             public mixed $result = null;
@@ -111,7 +111,7 @@ class MainTest extends RuntimeTestCase
         ], $subscriber->result);
     }
 
-    public function test streamed output()
+    public function test streamed output(): void
     {
         $this->givenAnEvent(['cli' => '', 'stream' => true]);
 
@@ -127,7 +127,7 @@ class MainTest extends RuntimeTestCase
         $this->assertFalse($response->hasHeader('lambda-runtime-function-error-type'));
     }
 
-    public function test streamed failure()
+    public function test streamed failure(): void
     {
         $this->givenAnEvent(['cli' => 'fail', 'stream' => true]);
 
@@ -143,7 +143,7 @@ class MainTest extends RuntimeTestCase
         $this->assertSame(CommandFailed::class, $response->getHeaderLine('lambda-runtime-function-error-type'));
     }
 
-    public function test streamed failure without output()
+    public function test streamed failure without output(): void
     {
         $this->givenAnEvent(['cli' => 'silent-fail', 'stream' => true]);
 
@@ -161,7 +161,7 @@ class MainTest extends RuntimeTestCase
         $this->assertSame('The command exited with code 1', $error['errorMessage']);
     }
 
-    public function test streamed output above 6MB is sent whole()
+    public function test streamed output above 6MB is sent whole(): void
     {
         $this->givenAnEvent(['cli' => 'flood', 'stream' => true]);
 
@@ -175,7 +175,7 @@ class MainTest extends RuntimeTestCase
         $this->assertSame(7 * 1024 * 1024, strlen($this->streamedResponse()->getBody()->__toString()));
     }
 
-    public function test invalid UTF8 in the output is replaced()
+    public function test invalid UTF8 in the output is replaced(): void
     {
         $this->givenAnEvent('invalid-utf8');
 
@@ -191,7 +191,7 @@ class MainTest extends RuntimeTestCase
         ]);
     }
 
-    public function test trimming the output never fails on a character cut in half()
+    public function test trimming the output never fails on a character cut in half(): void
     {
         $this->givenAnEvent('flood-multibyte');
 

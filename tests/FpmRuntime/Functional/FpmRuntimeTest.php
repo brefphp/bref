@@ -20,7 +20,7 @@ class FpmRuntimeTest extends TestCase
         ]);
     }
 
-    public function test GET()
+    public function test GET(): void
     {
         $response = $this->http->request('GET');
 
@@ -28,7 +28,7 @@ class FpmRuntimeTest extends TestCase
         self::assertSame('Hello world!', $this->getBody($response));
     }
 
-    public function test GET with query parameter()
+    public function test GET with query parameter(): void
     {
         $response = $this->http->request('GET', '?name=Abby');
 
@@ -36,7 +36,7 @@ class FpmRuntimeTest extends TestCase
         self::assertSame('Hello Abby', $this->getBody($response));
     }
 
-    public function test stderr do not show in the HTTP response()
+    public function test stderr do not show in the HTTP response(): void
     {
         $response = $this->http->request('GET', '?stderr=1');
 
@@ -44,7 +44,7 @@ class FpmRuntimeTest extends TestCase
         self::assertStringNotContainsString('This is a test log into stderr', $this->responseAsString($response));
     }
 
-    public function test error_log function()
+    public function test error_log function(): void
     {
         $response = $this->http->request('GET', '?error_log=1');
 
@@ -52,7 +52,7 @@ class FpmRuntimeTest extends TestCase
         self::assertStringNotContainsString('This is a test log from error_log', $this->responseAsString($response));
     }
 
-    public function test uncaught exception returns a 500 without the details()
+    public function test uncaught exception returns a 500 without the details(): void
     {
         $response = $this->http->request('GET', '?exception=1');
 
@@ -60,7 +60,7 @@ class FpmRuntimeTest extends TestCase
         self::assertStringNotContainsString('This is an uncaught exception', $this->responseAsString($response));
     }
 
-    public function test error returns a 500 without the details()
+    public function test error returns a 500 without the details(): void
     {
         $response = $this->http->request('GET', '?error=1');
 
@@ -68,7 +68,7 @@ class FpmRuntimeTest extends TestCase
         self::assertStringNotContainsString('strlen() expects exactly 1 parameter, 0 given', $this->responseAsString($response));
     }
 
-    public function test fatal error returns a 500 without the details()
+    public function test fatal error returns a 500 without the details(): void
     {
         $response = $this->http->request('GET', '?fatal_error=1');
 
@@ -76,7 +76,7 @@ class FpmRuntimeTest extends TestCase
         self::assertStringNotContainsString("require(): Failed opening required 'foo'", $this->responseAsString($response));
     }
 
-    public function test warnings do not fail the request and do not appear in the response()
+    public function test warnings do not fail the request and do not appear in the response(): void
     {
         $response = $this->http->request('GET', '?warning=1');
 
@@ -85,7 +85,7 @@ class FpmRuntimeTest extends TestCase
         self::assertStringNotContainsString('This is a test warning', $this->responseAsString($response));
     }
 
-    public function test php extensions()
+    public function test php extensions(): void
     {
         $response = $this->http->request('GET', '?extensions=1');
         $extensions = $this->getJsonBody($response);
@@ -143,7 +143,7 @@ class FpmRuntimeTest extends TestCase
     /**
      * Check some PHP config values
      */
-    public function test php config()
+    public function test php config(): void
     {
         $response = $this->http->request('GET', '?php-config=1');
 
@@ -179,7 +179,7 @@ class FpmRuntimeTest extends TestCase
         self::assertEquals($expected, array_intersect_key($this->getJsonBody($response), $expected));
     }
 
-    public function test environment variables()
+    public function test environment variables(): void
     {
         $response = $this->http->request('GET', '?env=1');
 
@@ -190,7 +190,7 @@ class FpmRuntimeTest extends TestCase
         ], $this->getJsonBody($response));
     }
 
-    public function test error on invalid URL()
+    public function test error on invalid URL(): void
     {
         $response = $this->http->request('GET', 'missing-handler');
 
@@ -205,7 +205,7 @@ class FpmRuntimeTest extends TestCase
      * We check with 4Mb because this works. 5Mb fails, maybe because the whole size of the event
      * is larger (because of the whole JSON formatting plus headers?).
      */
-    public function test max upload size is 6Mb()
+    public function test max upload size is 6Mb(): void
     {
         $body4Mb = str_repeat(' ', 1024 * 1024 * 4);
         $response = $this->http->request('POST', '', [

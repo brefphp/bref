@@ -4,7 +4,7 @@ namespace Bref\Test\Cloud;
 
 class LaravelTest extends BrefPhpTestCase
 {
-    public function test the default configuration()
+    public function test the default configuration(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -65,7 +65,7 @@ class LaravelTest extends BrefPhpTestCase
         ], $app);
     }
 
-    public function test the settings of the functions()
+    public function test the settings of the functions(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -93,7 +93,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertTrue($app['octane']);
     }
 
-    public function test the variables()
+    public function test the variables(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -110,7 +110,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame('staging', $app['variables']['APP_ENV']);
     }
 
-    public function test APP_ENV can be overridden()
+    public function test APP_ENV can be overridden(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -120,7 +120,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame('production', $app['variables']['APP_ENV']);
     }
 
-    public function test the logs are formatted for CloudWatch when the Monolog bridge is installed()
+    public function test the logs are formatted for CloudWatch when the Monolog bridge is installed(): void
     {
         $app = $this->app(<<<'PHP'
             class_alias(stdClass::class, Bref\Monolog\CloudWatchFormatter::class);
@@ -131,7 +131,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame('Bref\Monolog\CloudWatchFormatter', $app['variables']['LOG_STDERR_FORMATTER']);
     }
 
-    public function test the health checks are enabled when the health check package is installed()
+    public function test the health checks are enabled when the health check package is installed(): void
     {
         $app = $this->app(<<<'PHP'
             class_alias(stdClass::class, Bref\LaravelHealthCheck\BrefHealthCheckServiceProvider::class);
@@ -142,7 +142,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertTrue($app['healthChecks']);
     }
 
-    public function test the patterns are added to the default ones()
+    public function test the patterns are added to the default ones(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -154,7 +154,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['!tests/**', '!docs/**', 'storage/app/keys/**'], array_slice($patterns, -3));
     }
 
-    public function test the application can be in a subdirectory()
+    public function test the application can be in a subdirectory(): void
     {
         $this->createFile('backend/public/favicon.ico', '');
 
@@ -168,7 +168,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['favicon.ico' => '/favicon.ico'], $app['routing']);
     }
 
-    public function test an empty root path is the current directory()
+    public function test an empty root path is the current directory(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -178,7 +178,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(realpath($this->appDir), $app['package']['path']);
     }
 
-    public function test the public files are served by the CDN()
+    public function test the public files are served by the CDN(): void
     {
         $this->createFile('public/.htaccess', '');
         $this->createFile('public/hot', 'http://localhost:5173');
@@ -203,7 +203,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertArrayNotHasKey('cdn', $app);
     }
 
-    public function test the directory of the public files can be changed()
+    public function test the directory of the public files can be changed(): void
     {
         $this->createFile('web/style.css', '');
 
@@ -216,7 +216,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['style.css' => '/style.css'], $app['routing']);
     }
 
-    public function test no assets are deployed when there are no public files()
+    public function test no assets are deployed when there are no public files(): void
     {
         unlink($this->appDir . '/public/robots.txt');
 
@@ -229,7 +229,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertArrayNotHasKey('routing', $app);
     }
 
-    public function test the directory of the public files must exist()
+    public function test the directory of the public files must exist(): void
     {
         $this->assertBrefPhpFails(
             <<<'PHP'
@@ -240,7 +240,7 @@ class LaravelTest extends BrefPhpTestCase
         );
     }
 
-    public function test without CDN()
+    public function test without CDN(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -253,7 +253,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertArrayNotHasKey('routing', $app);
     }
 
-    public function test queues()
+    public function test queues(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -272,7 +272,7 @@ class LaravelTest extends BrefPhpTestCase
         ], $app['queues']);
     }
 
-    public function test database()
+    public function test database(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -282,7 +282,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['name' => 'main', 'migrate' => true], $app['database']);
     }
 
-    public function test database without migrations()
+    public function test database without migrations(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -292,7 +292,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['name' => 'main', 'migrate' => false], $app['database']);
     }
 
-    public function test websockets()
+    public function test websockets(): void
     {
         $app = $this->app(<<<'PHP'
             class_alias(stdClass::class, Bref\LaravelWebsockets\Handler::class);
@@ -304,7 +304,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame([], $app['websockets']);
     }
 
-    public function test websockets with a store()
+    public function test websockets with a store(): void
     {
         $app = $this->app(<<<'PHP'
             class_alias(stdClass::class, Bref\LaravelWebsockets\Handler::class);
@@ -315,7 +315,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['store' => 'dynamodb'], $app['websockets']);
     }
 
-    public function test websockets require the package()
+    public function test websockets require the package(): void
     {
         $this->assertBrefPhpFails(
             <<<'PHP'
@@ -326,7 +326,7 @@ class LaravelTest extends BrefPhpTestCase
         );
     }
 
-    public function test a domain()
+    public function test a domain(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -336,7 +336,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['names' => ['example.com']], $app['domain']);
     }
 
-    public function test several domains with a certificate()
+    public function test several domains with a certificate(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -352,7 +352,7 @@ class LaravelTest extends BrefPhpTestCase
         ], $app['domain']);
     }
 
-    public function test permissions()
+    public function test permissions(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -374,7 +374,7 @@ class LaravelTest extends BrefPhpTestCase
         ], $app['permissions']);
     }
 
-    public function test security groups()
+    public function test security groups(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -387,7 +387,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['sg-2', ['Ref' => 'CacheSecurityGroup'], 'sg-3'], $app['securityGroups']);
     }
 
-    public function test commands before deploying()
+    public function test commands before deploying(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -399,7 +399,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['cache:clear', 'search:sync', 'db:seed --force'], $app['beforeDeploy']);
     }
 
-    public function test CloudFormation files()
+    public function test CloudFormation files(): void
     {
         $this->createFile('backend/public/robots.txt', '');
         $this->createFile('backend/cloudformation.yml', "Resources:\n  CacheTable:\n    Type: AWS::DynamoDB::Table\n");
@@ -420,7 +420,7 @@ class LaravelTest extends BrefPhpTestCase
         ], $app['cloudFormation']);
     }
 
-    public function test CloudFormation files must exist()
+    public function test CloudFormation files must exist(): void
     {
         $this->assertBrefPhpFails(
             <<<'PHP'
@@ -431,7 +431,7 @@ class LaravelTest extends BrefPhpTestCase
         );
     }
 
-    public function test reused resources()
+    public function test reused resources(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -443,7 +443,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['Cdn' => 'websiteCDN060D946D', 'Storage' => 'storageBucketFBC61555'], $app['reuseResources']);
     }
 
-    public function test functions()
+    public function test functions(): void
     {
         $app = $this->app(<<<'PHP'
             Cloud::team('acme');
@@ -460,7 +460,7 @@ class LaravelTest extends BrefPhpTestCase
         ], $app['functions']);
     }
 
-    public function test a Dockerfile()
+    public function test a Dockerfile(): void
     {
         $this->createFile('Dockerfile', 'FROM bref/php-85:4');
 
@@ -478,7 +478,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertArrayHasKey('assets', $app);
     }
 
-    public function test a Dockerfile in another directory()
+    public function test a Dockerfile in another directory(): void
     {
         $this->createFile('docker/lambda.Dockerfile', 'FROM bref/php-85:4');
 
@@ -491,7 +491,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['path' => $root, 'dockerfile' => "$root/docker/lambda.Dockerfile"], $app['image']);
     }
 
-    public function test a Dockerfile with build options()
+    public function test a Dockerfile with build options(): void
     {
         $this->createFile('Dockerfile', 'FROM bref/php-85:4');
 
@@ -503,7 +503,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['--target=prod', '--secret=id=composer,src=auth.json'], $app['image']['options']);
     }
 
-    public function test the Dockerfile must exist()
+    public function test the Dockerfile must exist(): void
     {
         $this->assertBrefPhpFails(<<<'PHP'
             Cloud::team('acme');

@@ -147,7 +147,7 @@ class HttpRequestEventTest extends CommonHttpTest
         $this->assertEquals($expected, $pass);
     }
 
-    public function test basic auth with an empty username()
+    public function test basic auth with an empty username(): void
     {
         // `:password` is valid per RFC 7617: the username can be empty
         $event = new HttpRequestEvent([
@@ -160,7 +160,7 @@ class HttpRequestEventTest extends CommonHttpTest
         $this->assertSame(['', 'password'], $event->getBasicAuthCredentials());
     }
 
-    public function test basic auth with an empty password()
+    public function test basic auth with an empty password(): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'GET',
@@ -172,7 +172,7 @@ class HttpRequestEventTest extends CommonHttpTest
         $this->assertSame(['user', ''], $event->getBasicAuthCredentials());
     }
 
-    public function test basic auth with whitespace around the header value()
+    public function test basic auth with whitespace around the header value(): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'GET',
@@ -184,7 +184,7 @@ class HttpRequestEventTest extends CommonHttpTest
         $this->assertSame(['user', 'password'], $event->getBasicAuthCredentials());
     }
 
-    public function test basic auth without a colon is rejected()
+    public function test basic auth without a colon is rejected(): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'GET',
@@ -197,7 +197,7 @@ class HttpRequestEventTest extends CommonHttpTest
     }
 
     #[DataProvider('provideHeadersWithUnderscores')]
-    public function test headers with underscores are dropped(array $event)
+    public function test headers with underscores are dropped(array $event): void
     {
         $event = new HttpRequestEvent($event + ['httpMethod' => 'GET']);
 
@@ -215,7 +215,7 @@ class HttpRequestEventTest extends CommonHttpTest
         ];
     }
 
-    public function test empty invocation will have friendly error message()
+    public function test empty invocation will have friendly error message(): void
     {
         $message = "This handler expected to be invoked with a API Gateway or ALB event (check that you are using the correct Bref runtime: https://bref.sh/docs/runtimes/#bref-runtimes).\nInstead, the handler was invoked with invalid event data: null";
 
@@ -225,7 +225,7 @@ class HttpRequestEventTest extends CommonHttpTest
         new HttpRequestEvent(null);
     }
 
-    public function test cookies without a space after the semicolon()
+    public function test cookies without a space after the semicolon(): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'GET',
@@ -237,7 +237,7 @@ class HttpRequestEventTest extends CommonHttpTest
         $this->assertSame(['a' => '1', 'b' => '2', 'c' => '3'], $event->getCookies());
     }
 
-    public function test cookies with whitespace around the pairs()
+    public function test cookies with whitespace around the pairs(): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'GET',
@@ -250,7 +250,7 @@ class HttpRequestEventTest extends CommonHttpTest
     }
 
     #[DataProvider('provide query strings')]
-    public function test query string to array(string $query, array $expectedOutput)
+    public function test query string to array(string $query, array $expectedOutput): void
     {
         $reflection = new \ReflectionClass(HttpRequestEvent::class);
         $method = $reflection->getMethod('queryStringToArray');
@@ -325,7 +325,7 @@ class HttpRequestEventTest extends CommonHttpTest
     }
 
     #[DataProvider('provide query strings for event')]
-    public function test query string will be parsed correctly(array $expected, string $queryString)
+    public function test query string will be parsed correctly(array $expected, string $queryString): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'GET',

@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 class EventBridgeEventTest extends TestCase
 {
-    public function test canonical case()
+    public function test canonical case(): void
     {
         $json = json_decode(file_get_contents(__DIR__ . '/eventbridge.json'), true);
         $event = new EventBridgeEvent($json);
@@ -26,7 +26,7 @@ class EventBridgeEventTest extends TestCase
         ], $event->getDetail());
     }
 
-    public function test event with empty details()
+    public function test event with empty details(): void
     {
         $json = json_decode(file_get_contents(__DIR__ . '/eventbridge-details-empty.json'), true);
         $event = new EventBridgeEvent($json);
@@ -41,7 +41,7 @@ class EventBridgeEventTest extends TestCase
         $this->assertSame([], $event->getDetail());
     }
 
-    public function test invalid event()
+    public function test invalid event(): void
     {
         $this->expectException(InvalidLambdaEvent::class);
         $this->expectExceptionMessage("This handler expected to be invoked with a EventBridge event (check that you are using the correct Bref runtime: https://bref.sh/docs/runtimes/#bref-runtimes).\nInstead, the handler was invoked with invalid event data");

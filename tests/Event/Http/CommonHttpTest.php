@@ -17,7 +17,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
         ];
     }
 
-    public function test request with no version fallbacks to v1()
+    public function test request with no version fallbacks to v1(): void
     {
         $this->fromFixture(__DIR__ . '/Fixture/ag-no-version.json');
 
@@ -40,7 +40,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test simple request(int $version)
+    public function test simple request(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-simple.json");
 
@@ -72,7 +72,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
         $this->assertSourceIp('1.1.1.1');
     }
 
-    public function test v1 stage prefix is not included in the URL()
+    public function test v1 stage prefix is not included in the URL(): void
     {
         $this->fromFixture(__DIR__ . '/Fixture/ag-v1-stage-prefix.json');
 
@@ -81,7 +81,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with query string(int $version)
+    public function test request with query string(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-query-string.json");
 
@@ -92,7 +92,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with multivalues query string have basic support(int $version)
+    public function test request with multivalues query string have basic support(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-query-string-multivalue.json");
 
@@ -116,7 +116,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with arrays in query string(int $version)
+    public function test request with arrays in query string(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-query-string-arrays.json");
 
@@ -138,14 +138,14 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with custom header(int $version)
+    public function test request with custom header(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-header-custom.json");
         $this->assertHeader('x-my-header', ['Hello world']);
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with custom multi header(int $version)
+    public function test request with custom multi header(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-header-custom-multivalue.json");
         if ($version === 2) {
@@ -159,14 +159,14 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with numeric header(int $version)
+    public function test request with numeric header(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-header-numeric.json");
         $this->assertHeader('12345', ['Hello world']);
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with numeric multi header(int $version)
+    public function test request with numeric multi header(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-header-numeric-multivalue.json");
         if ($version === 2) {
@@ -180,7 +180,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with raw body(int $version)
+    public function test POST request with raw body(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-json.json");
 
@@ -191,7 +191,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with form data(int $version)
+    public function test POST request with form data(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-form.json");
 
@@ -206,7 +206,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with form data and content type(int $version)
+    public function test POST request with form data and content type(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-form-content-type.json");
 
@@ -251,7 +251,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
      * @see https://github.com/brefphp/bref/issues/162
      */
     #[DataProvider('provideHttpMethodsWithRequestBodySupport')]
-    public function test request with body and no content length(int $version, string $method)
+    public function test request with body and no content length(int $version, string $method): void
     {
         // These requests do not have a Content-Length header on purpose
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-missing-content-length-$method.json");
@@ -262,7 +262,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request supports utf8 characters in body(int $version)
+    public function test request supports utf8 characters in body(int $version): void
     {
         // These requests have a multibyte body: 'Hello 🌍'
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-utf8.json");
@@ -273,7 +273,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test the content type header is not case sensitive(int $version)
+    public function test the content type header is not case sensitive(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-content-type-lower-case.json");
 
@@ -282,7 +282,7 @@ abstract class CommonHttpTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart form data(int $version)
+    public function test POST request with multipart form data(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-form-multipart.json");
 
@@ -306,7 +306,7 @@ baz\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart form data containing arrays(int $version)
+    public function test POST request with multipart form data containing arrays(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-form-multipart-arrays.json");
 
@@ -334,7 +334,7 @@ Content-Disposition: form-data; name=\"delete[categories][]\"\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart form data containing indexed arrays(int $version)
+    public function test POST request with multipart form data containing indexed arrays(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-form-multipart-indexed-arrays.json");
 
@@ -352,7 +352,7 @@ Content-Disposition: form-data; name=\"delete[categories][]\"\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with malformed multipart form data(int $version)
+    public function test POST request with malformed multipart form data(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-form-multipart-arrays-malformed.json");
 
@@ -368,7 +368,7 @@ Content-Disposition: form-data; name=\"key0[key1][key2][\"\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart file uploads(int $version)
+    public function test POST request with multipart file uploads(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-form-multipart-files.json");
 
@@ -411,7 +411,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with cookies(int $version)
+    public function test request with cookies(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-cookies.json");
 
@@ -423,7 +423,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with invalid cookies(int $version)
+    public function test request with invalid cookies(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-cookies-invalid.json");
 
@@ -432,7 +432,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with base64 encoded body(int $version)
+    public function test POST request with base64 encoded body(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-base64.json");
 
@@ -446,35 +446,35 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test PUT request(int $version)
+    public function test PUT request(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-method-PUT.json");
         $this->assertMethod('PUT');
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test PATCH request(int $version)
+    public function test PATCH request(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-method-PATCH.json");
         $this->assertMethod('PATCH');
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test DELETE request(int $version)
+    public function test DELETE request(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-method-DELETE.json");
         $this->assertMethod('DELETE');
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test OPTIONS request(int $version)
+    public function test OPTIONS request(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-method-OPTIONS.json");
         $this->assertMethod('OPTIONS');
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test path parameters(int $version)
+    public function test path parameters(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-path-parameters.json");
         $this->assertPathParameters([
@@ -484,7 +484,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with basic auth(int $version)
+    public function test request with basic auth(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-header-basic-auth.json");
 

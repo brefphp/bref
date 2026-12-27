@@ -22,7 +22,7 @@ class Psr7BridgeTest extends CommonHttpTest
 {
     private ServerRequestInterface $request;
 
-    public function test I can create a response from a PSR7 response()
+    public function test I can create a response from a PSR7 response(): void
     {
         $psr7Response = new Response(404, [
             'Content-Type' => 'application/json',
@@ -39,7 +39,7 @@ class Psr7BridgeTest extends CommonHttpTest
         ], $response->toApiGatewayFormat());
     }
 
-    public function test HTTPS is set for HTTPS requests()
+    public function test HTTPS is set for HTTPS requests(): void
     {
         $https = Psr7Bridge::convertRequest(new HttpRequestEvent([
             'httpMethod' => 'GET',
@@ -55,7 +55,7 @@ class Psr7BridgeTest extends CommonHttpTest
     }
 
     #[DataProvider('provideUrisRejectedByParseUrl')]
-    public function test URIs that parse_url rejects are supported(string $path, string $queryString)
+    public function test URIs that parse_url rejects are supported(string $path, string $queryString): void
     {
         $event = new HttpRequestEvent([
             'version' => '2.0',
@@ -76,7 +76,7 @@ class Psr7BridgeTest extends CommonHttpTest
         yield ['/something/bla:1', 'foo=bar'];
     }
 
-    public function test falsy server params are not dropped()
+    public function test falsy server params are not dropped(): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'GET',
@@ -94,7 +94,7 @@ class Psr7BridgeTest extends CommonHttpTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart file uploads in indexed arrays(int $version)
+    public function test POST request with multipart file uploads in indexed arrays(int $version): void
     {
         $this->fromFixture(__DIR__ . "/Fixture/ag-v$version-body-form-multipart-files-indexed-arrays.json");
 
@@ -113,7 +113,7 @@ class Psr7BridgeTest extends CommonHttpTest
     }
 
     #[DataProvider('provideMalformedMultipartBodies')]
-    public function test malformed multipart bodies are ignored like PHP does(string $contentType, string $body)
+    public function test malformed multipart bodies are ignored like PHP does(string $contentType, string $body): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'POST',
@@ -129,7 +129,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame($body, $request->getBody()->getContents());
     }
 
-    public function test multipart parts without a name are ignored like PHP does()
+    public function test multipart parts without a name are ignored like PHP does(): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'POST',
@@ -149,7 +149,7 @@ class Psr7BridgeTest extends CommonHttpTest
     }
 
     #[DataProvider('provideMultipartFields')]
-    public function test multipart fields are parsed like PHP does(array $parts, array $expected)
+    public function test multipart fields are parsed like PHP does(array $parts, array $expected): void
     {
         $request = self::multipartRequest($parts);
 
@@ -157,7 +157,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame([], $request->getUploadedFiles());
     }
 
-    public function test multipart files keep their integer keys()
+    public function test multipart files keep their integer keys(): void
     {
         $request = self::multipartRequest([
             ['documents[0][file]', 'Report text', 'report.txt'],
@@ -178,7 +178,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame('Report preview', $request->getUploadedFiles()['documents'][0]['preview']->getStream()->getContents());
     }
 
-    public function test multipart files are appended with empty brackets()
+    public function test multipart files are appended with empty brackets(): void
     {
         $request = self::multipartRequest([
             ['photos[]', 'First', 'first.jpg'],
@@ -193,7 +193,7 @@ class Psr7BridgeTest extends CommonHttpTest
         ], self::clientFilenames($request->getUploadedFiles()));
     }
 
-    public function test a repeated multipart file key keeps the last file like PHP does()
+    public function test a repeated multipart file key keeps the last file like PHP does(): void
     {
         $request = self::multipartRequest([
             ['avatar', 'First', 'first.jpg'],
@@ -204,7 +204,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame('Second', $request->getUploadedFiles()['avatar']->getStream()->getContents());
     }
 
-    public function test multipart fields and files with the same keys are parsed separately()
+    public function test multipart fields and files with the same keys are parsed separately(): void
     {
         $request = self::multipartRequest([
             ['documents[0][title]', 'Report'],
@@ -227,7 +227,7 @@ class Psr7BridgeTest extends CommonHttpTest
         ], self::clientFilenames($request->getUploadedFiles()));
     }
 
-    public function test multipart fields over max_input_vars are ignored like PHP does()
+    public function test multipart fields over max_input_vars are ignored like PHP does(): void
     {
         $parts = array_map(fn (int $i) => ["field$i", 'value'], range(1, 1001));
 
@@ -239,7 +239,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertStringContainsString('Input variables exceeded 1000. To increase the limit change max_input_vars in php.ini.', $output);
     }
 
-    public function test multipart files over max_file_uploads are ignored like PHP does()
+    public function test multipart files over max_file_uploads are ignored like PHP does(): void
     {
         $parts = array_map(fn (int $i) => ["file$i", 'content', "$i.txt"], range(1, 21));
 
@@ -251,7 +251,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertStringContainsString('Maximum number of allowable file uploads has been exceeded (20). To increase the limit change max_file_uploads in php.ini.', $output);
     }
 
-    public function test multipart bodies over the parts limit are ignored()
+    public function test multipart bodies over the parts limit are ignored(): void
     {
         // PHP's default limit: max_input_vars + max_file_uploads parts
         $parts = array_map(fn (int $i) => ["field$i", 'value'], range(1, 1021));
@@ -262,7 +262,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertStringContainsString('Multipart body parts limit exceeded 1020. To increase the limit change max_multipart_body_parts in php.ini.', $output);
     }
 
-    public function test empty file inputs do not count toward max_file_uploads like PHP does()
+    public function test empty file inputs do not count toward max_file_uploads like PHP does(): void
     {
         $parts = array_map(fn (int $i) => ["empty$i", '', ''], range(1, 21));
         $parts[] = ['file', 'content', 'file.txt'];
@@ -274,7 +274,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame('', $output);
     }
 
-    public function test the multipart parts limit follows max_multipart_body_parts()
+    public function test the multipart parts limit follows max_multipart_body_parts(): void
     {
         // `max_multipart_body_parts` can only be set in php.ini, so the request is converted in another PHP process
         $code = <<<'PHP'
@@ -304,7 +304,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertStringEndsWith('null', $output);
     }
 
-    public function test files are ignored when file_uploads is disabled like PHP does()
+    public function test files are ignored when file_uploads is disabled like PHP does(): void
     {
         // `file_uploads` can only be set in php.ini, so the request is converted in another PHP process
         $code = <<<'PHP'
@@ -324,7 +324,7 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame('[{"foo":"bar"},0]', $process->getOutput());
     }
 
-    public function test uploaded files are deleted by the cleanup()
+    public function test uploaded files are deleted by the cleanup(): void
     {
         $event = new HttpRequestEvent([
             'httpMethod' => 'POST',
@@ -610,7 +610,7 @@ class Psr7BridgeTest extends CommonHttpTest
         $this->assertEquals($expected, $this->request->getServerParams()['PHP_AUTH_PW']);
     }
 
-    public function test the response body is read progressively()
+    public function test the response body is read progressively(): void
     {
         $reads = 0;
         $stream = new PumpStream(function () use (&$reads) {

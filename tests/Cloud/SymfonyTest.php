@@ -7,7 +7,7 @@ class SymfonyTest extends BrefPhpTestCase
     /** Stands for `bref/symfony-bridge`, which these tests do not install. */
     private const BRIDGE = 'class_alias(stdClass::class, Bref\SymfonyBridge\BrefKernel::class);';
 
-    public function test_the_default_configuration()
+    public function test_the_default_configuration(): void
     {
         $app = $this->symfony(<<<'PHP'
             new Symfony(name: 'website', php: '8.5');
@@ -64,7 +64,7 @@ class SymfonyTest extends BrefPhpTestCase
         ], $app);
     }
 
-    public function test_the_settings()
+    public function test_the_settings(): void
     {
         $app = $this->symfony(<<<'PHP'
             $app = new Symfony(
@@ -89,7 +89,7 @@ class SymfonyTest extends BrefPhpTestCase
         self::assertSame(['app:index'], $app['beforeDeploy']);
     }
 
-    public function test_the_deployed_cache_is_the_one_of_APP_ENV()
+    public function test_the_deployed_cache_is_the_one_of_APP_ENV(): void
     {
         $app = $this->symfony(<<<'PHP'
             new Symfony(name: 'website', php: '8.5', patterns: ['!docs/**'], variables: ['APP_ENV' => 'staging']);
@@ -99,7 +99,7 @@ class SymfonyTest extends BrefPhpTestCase
         self::assertSame(['var/cache', 'var/cache/staging', 'var/cache/staging/**', '!docs/**'], array_slice($app['package']['patterns'], -4));
     }
 
-    public function test_crons()
+    public function test_crons(): void
     {
         $app = $this->symfony(<<<'PHP'
             $app = new Symfony(name: 'website', php: '8.5');
@@ -113,7 +113,7 @@ class SymfonyTest extends BrefPhpTestCase
         ], $app['crons']);
     }
 
-    public function test_a_cron_needs_either_an_expression_or_a_rate()
+    public function test_a_cron_needs_either_an_expression_or_a_rate(): void
     {
         $start = "Cloud::team('acme');" . self::BRIDGE . "(new Symfony(name: 'website', php: '8.5'))->";
 
@@ -122,7 +122,7 @@ class SymfonyTest extends BrefPhpTestCase
         $this->assertBrefPhpFails($start . "addCron('app:sync', cron: '0 24 * * ? *');", 'Invalid hours `24` in the cron expression');
     }
 
-    public function test_queues()
+    public function test_queues(): void
     {
         $app = $this->symfony(<<<'PHP'
             class_alias(stdClass::class, Bref\Symfony\Messenger\Service\Sqs\SqsConsumer::class);
@@ -137,14 +137,14 @@ class SymfonyTest extends BrefPhpTestCase
         ], $app['queues']);
     }
 
-    public function test_queues_need_the_messenger_integration()
+    public function test_queues_need_the_messenger_integration(): void
     {
         $this->assertBrefPhpFails("Cloud::team('acme');" . self::BRIDGE . <<<'PHP'
             (new Symfony(name: 'website', php: '8.5'))->addQueue();
             PHP, 'composer require bref/symfony-messenger');
     }
 
-    public function test_a_database()
+    public function test_a_database(): void
     {
         $app = $this->symfony(<<<'PHP'
             class_alias(stdClass::class, Doctrine\Bundle\MigrationsBundle\DoctrineMigrationsBundle::class);
@@ -154,7 +154,7 @@ class SymfonyTest extends BrefPhpTestCase
         self::assertSame(['name' => 'main', 'migrate' => true], $app['database']);
     }
 
-    public function test_the_migrations_need_doctrine()
+    public function test_the_migrations_need_doctrine(): void
     {
         $this->assertBrefPhpFails("Cloud::team('acme');" . self::BRIDGE . <<<'PHP'
             (new Symfony(name: 'website', php: '8.5'))->useDatabase('main');
@@ -166,7 +166,7 @@ class SymfonyTest extends BrefPhpTestCase
         self::assertSame(['name' => 'main', 'migrate' => false], $app['database']);
     }
 
-    public function test_the_symfony_bridge_is_required()
+    public function test_the_symfony_bridge_is_required(): void
     {
         $this->assertBrefPhpFails(<<<'PHP'
             Cloud::team('acme');
@@ -174,7 +174,7 @@ class SymfonyTest extends BrefPhpTestCase
             PHP, 'composer require bref/symfony-bridge');
     }
 
-    public function test_the_kernel_must_extend_the_one_of_the_bridge()
+    public function test_the_kernel_must_extend_the_one_of_the_bridge(): void
     {
         $this->assertBrefPhpFails("Cloud::team('acme');" . self::BRIDGE . <<<'PHP'
             class_alias(ArrayObject::class, 'App\Kernel');

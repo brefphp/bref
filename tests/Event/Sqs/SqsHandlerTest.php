@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 class SqsHandlerTest extends TestCase
 {
-    public function test partial failure()
+    public function test partial failure(): void
     {
         $event = json_decode(file_get_contents(__DIR__ . '/handler.json'), true, 512, JSON_THROW_ON_ERROR);
 
@@ -41,7 +41,7 @@ class SqsHandlerTest extends TestCase
     /**
      * @see https://github.com/brefphp/bref/issues/1461
      */
-    public function test response when no failure()
+    public function test response when no failure(): void
     {
         $event = json_decode(file_get_contents(__DIR__ . '/handler.json'), true, 512, JSON_THROW_ON_ERROR);
 

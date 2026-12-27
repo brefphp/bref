@@ -28,7 +28,7 @@ class HttpHandlerTest extends TestCase
         putenv('BREF_ORIGIN_SECRET');
     }
 
-    public function test the response is written streamed or buffered()
+    public function test the response is written streamed or buffered(): void
     {
         $handler = $this->handler(fn () => new HttpResponse('Hello world!', ['content-type' => 'text/plain']));
 
@@ -43,7 +43,7 @@ class HttpHandlerTest extends TestCase
         $this->assertSame('Hello world!', $buffered['body']);
     }
 
-    public function test errors are thrown before anything is sent()
+    public function test errors are thrown before anything is sent(): void
     {
         $handler = $this->handler(fn () => throw new RuntimeException('Secret details'));
 
@@ -60,7 +60,7 @@ class HttpHandlerTest extends TestCase
         $this->assertSame([], $lambdaResponse->chunks);
     }
 
-    public function test handlers can write the response as it is produced()
+    public function test handlers can write the response as it is produced(): void
     {
         $handler = new class extends HttpHandler {
             public function handleRequest(HttpRequestEvent $event, Context $context, HttpResponseWriter $responseWriter): void
@@ -84,7 +84,7 @@ class HttpHandlerTest extends TestCase
         $this->assertSame('Hello world!', $buffered['body']);
     }
 
-    public function test a handler that writes no response fails()
+    public function test a handler that writes no response fails(): void
     {
         $handler = new class extends HttpHandler {
             public function handleRequest(HttpRequestEvent $event, Context $context, HttpResponseWriter $responseWriter): void
@@ -96,7 +96,7 @@ class HttpHandlerTest extends TestCase
         $handler->handle($this->event('abc.execute-api.eu-west-3.amazonaws.com'), $this->context());
     }
 
-    public function test warmer events are answered without the application()
+    public function test warmer events are answered without the application(): void
     {
         $handler = $this->handler(fn () => throw new RuntimeException('The application must not run'));
 
@@ -106,7 +106,7 @@ class HttpHandlerTest extends TestCase
         $this->assertSame('Lambda is warm', $response['body']);
     }
 
-    public function test requests without the origin secret are refused()
+    public function test requests without the origin secret are refused(): void
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
         $handler = $this->handler(fn () => new HttpResponse('Hello world!'));
@@ -120,7 +120,7 @@ class HttpHandlerTest extends TestCase
         }
     }
 
-    public function test streamed requests without the origin secret are refused()
+    public function test streamed requests without the origin secret are refused(): void
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
         $handler = $this->handler(fn () => new HttpResponse('Hello world!'));
@@ -131,7 +131,7 @@ class HttpHandlerTest extends TestCase
         ], $this->streamed($handler, $this->event('abc.lambda-url.eu-west-3.on.aws')));
     }
 
-    public function test requests with the origin secret reach the application without it()
+    public function test requests with the origin secret reach the application without it(): void
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
         $headers = null;
@@ -146,7 +146,7 @@ class HttpHandlerTest extends TestCase
         $this->assertSame(['host' => ['abc.execute-api.eu-west-3.amazonaws.com']], $headers);
     }
 
-    public function test the origin secret is removed from both header lists of REST APIs()
+    public function test the origin secret is removed from both header lists of REST APIs(): void
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
         putenv('BREF_RESPONSE_STREAMING');
@@ -173,7 +173,7 @@ class HttpHandlerTest extends TestCase
         $this->assertSame(['host' => ['abc.execute-api.eu-west-3.amazonaws.com']], $headers);
     }
 
-    public function test the query string the CDN had to encode reaches the application as it was sent()
+    public function test the query string the CDN had to encode reaches the application as it was sent(): void
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
         $received = null;
@@ -192,7 +192,7 @@ class HttpHandlerTest extends TestCase
         $this->assertSame(['filter[status]=active', ['host' => ['abc.lambda-url.eu-west-3.on.aws']]], $received);
     }
 
-    public function test the raw query string header is ignored without the origin secret variable()
+    public function test the raw query string header is ignored without the origin secret variable(): void
     {
         $received = null;
         $handler = $this->handler(function (HttpRequestEvent $event) use (&$received) {
@@ -208,7 +208,7 @@ class HttpHandlerTest extends TestCase
         $this->assertSame(['page=2', ['host' => ['abc.execute-api.eu-west-3.amazonaws.com']]], $received);
     }
 
-    public function test without the origin secret variable every request is answered()
+    public function test without the origin secret variable every request is answered(): void
     {
         $handler = $this->handler(fn () => new HttpResponse('Hello world!'));
 
@@ -218,7 +218,7 @@ class HttpHandlerTest extends TestCase
     }
 
     #[DataProvider('provide events')]
-    public function test which events are streamed(array $event, bool $streamed)
+    public function test which events are streamed(array $event, bool $streamed): void
     {
         $this->assertSame($streamed, HttpRequestEvent::isStreamed($event));
         putenv('BREF_RESPONSE_STREAMING');
@@ -237,7 +237,7 @@ class HttpHandlerTest extends TestCase
         ];
     }
 
-    public function test a response can end before the handler finishes()
+    public function test a response can end before the handler finishes(): void
     {
         $log = [];
         $handler = new class(function () use (&$log) {

@@ -13,7 +13,7 @@ class HttpResponseWriterTest extends TestCase
 {
     private const EVENT_V2 = ['version' => '2.0', 'requestContext' => ['http' => ['method' => 'GET']]];
 
-    public function test streamed responses are sent as they are written()
+    public function test streamed responses are sent as they are written(): void
     {
         $lambdaResponse = new InMemoryResponseStream;
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
@@ -33,7 +33,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertFalse($lambdaResponse->ended);
     }
 
-    public function test buffered responses are sent at the end in the format of the invoker()
+    public function test buffered responses are sent at the end in the format of the invoker(): void
     {
         $lambdaResponse = new InMemoryResponseStream;
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: false);
@@ -58,7 +58,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertSame(['Content-Type' => ['text/plain']], json_decode($lambdaResponse->contents(), true)['multiValueHeaders']);
     }
 
-    public function test a whole response can be written at once()
+    public function test a whole response can be written at once(): void
     {
         $lambdaResponse = new InMemoryResponseStream;
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
@@ -72,7 +72,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertTrue($lambdaResponse->ended);
     }
 
-    public function test write tells when the rest is not wanted()
+    public function test write tells when the rest is not wanted(): void
     {
         $lambdaResponse = new CallbackResponseStream(fn (string $chunk) => ! str_contains($chunk, 'stop'));
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
@@ -82,7 +82,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertFalse($writer->write('stop'));
     }
 
-    public function test output is captured as it is produced()
+    public function test output is captured as it is produced(): void
     {
         $sent = [];
         $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$sent) {
@@ -103,7 +103,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertSame(['Hello', 'between', ' world'], array_slice($sent, 1));
     }
 
-    public function test the output buffers are restored after capturing()
+    public function test the output buffers are restored after capturing(): void
     {
         $level = ob_get_level();
         $lambdaResponse = new InMemoryResponseStream;
@@ -122,7 +122,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertSame('Hello', json_decode($lambdaResponse->contents(), true)['body']);
     }
 
-    public function test the status and headers are written once()
+    public function test the status and headers are written once(): void
     {
         $writer = new HttpResponseWriter(new InMemoryResponseStream, self::EVENT_V2, streamed: false);
         $writer->start(200, []);
@@ -131,7 +131,7 @@ class HttpResponseWriterTest extends TestCase
         $writer->start(500, []);
     }
 
-    public function test the body is written after the status and headers()
+    public function test the body is written after the status and headers(): void
     {
         $writer = new HttpResponseWriter(new InMemoryResponseStream, self::EVENT_V2, streamed: false);
 
@@ -139,7 +139,7 @@ class HttpResponseWriterTest extends TestCase
         $writer->write('Hello');
     }
 
-    public function test the response ends once()
+    public function test the response ends once(): void
     {
         $log = [];
         $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$log) {
@@ -159,7 +159,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertSame(['Hello', 'end'], array_slice($log, 1));
     }
 
-    public function test a failure to end the response is thrown again by the next end()
+    public function test a failure to end the response is thrown again by the next end(): void
     {
         $lambdaResponse = new CallbackResponseStream(fn () => true, fn () => throw new RuntimeException('The response is too big'));
 
@@ -178,7 +178,7 @@ class HttpResponseWriterTest extends TestCase
         $writer->end();
     }
 
-    public function test output cannot be captured before the response starts()
+    public function test output cannot be captured before the response starts(): void
     {
         $writer = new HttpResponseWriter(new InMemoryResponseStream, self::EVENT_V2, streamed: true);
 
@@ -194,7 +194,7 @@ class HttpResponseWriterTest extends TestCase
         $this->expectOutputString('');
     }
 
-    public function test a buffered response can be forgotten to write another one()
+    public function test a buffered response can be forgotten to write another one(): void
     {
         $lambdaResponse = new InMemoryResponseStream;
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: false);
@@ -212,7 +212,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertSame('Error page', $response['body']);
     }
 
-    public function test a response that was sent cannot be forgotten()
+    public function test a response that was sent cannot be forgotten(): void
     {
         $lambdaResponse = new InMemoryResponseStream;
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
@@ -233,7 +233,7 @@ class HttpResponseWriterTest extends TestCase
         $this->assertFalse($buffered->reset());
     }
 
-    public function test a response cannot end before it starts()
+    public function test a response cannot end before it starts(): void
     {
         $writer = new HttpResponseWriter(new InMemoryResponseStream, self::EVENT_V2, streamed: false);
 
@@ -241,7 +241,7 @@ class HttpResponseWriterTest extends TestCase
         $writer->end();
     }
 
-    public function test a streamed response can be forgotten until its body starts()
+    public function test a streamed response can be forgotten until its body starts(): void
     {
         $lambdaResponse = new InMemoryResponseStream;
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
@@ -258,7 +258,7 @@ class HttpResponseWriterTest extends TestCase
         ], $lambdaResponse->chunks);
     }
 
-    public function test a streamed response without a body sends its status when it ends()
+    public function test a streamed response without a body sends its status when it ends(): void
     {
         $lambdaResponse = new InMemoryResponseStream;
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);

@@ -8,7 +8,7 @@ use RuntimeException;
 
 class RateTest extends TestCase
 {
-    public function test_the_expressions_of_AWS()
+    public function test_the_expressions_of_AWS(): void
     {
         self::assertSame('rate(1 minute)', Rate::minutes(1)->toExpression());
         self::assertSame('rate(5 minutes)', Rate::minutes(5)->toExpression());
@@ -16,7 +16,7 @@ class RateTest extends TestCase
         self::assertSame('rate(7 days)', Rate::days(7)->toExpression());
     }
 
-    public function test_the_minimum_is_1()
+    public function test_the_minimum_is_1(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Rate::minutes(0) is invalid: the minimum is 1');

@@ -10,7 +10,7 @@ use stdClass;
 
 class HttpResponseTest extends TestCase
 {
-    public function test conversion to API Gateway format()
+    public function test conversion to API Gateway format(): void
     {
         $response = new HttpResponse(
             '<p>Hello world!</p>',
@@ -38,7 +38,7 @@ class HttpResponseTest extends TestCase
         ], $response->toApiGatewayFormatV2());
     }
 
-    public function test headers are capitalized()
+    public function test headers are capitalized(): void
     {
         $response = new HttpResponse('', [
             'x-foo-bar' => 'baz',
@@ -60,7 +60,7 @@ class HttpResponseTest extends TestCase
         ], $response->toApiGatewayFormatV2());
     }
 
-    public function test multi value headers()
+    public function test multi value headers(): void
     {
         $response = new HttpResponse('', [
             'foo' => ['bar', 'baz'],
@@ -86,7 +86,7 @@ class HttpResponseTest extends TestCase
         ], $response->toApiGatewayFormatV2());
     }
 
-    public function test empty headers are considered objects()
+    public function test empty headers are considered objects(): void
     {
         $response = new HttpResponse('');
 
@@ -98,7 +98,7 @@ class HttpResponseTest extends TestCase
     /**
      * @see https://github.com/brefphp/bref/issues/534
      */
-    public function test header values are forced as arrays for multiheaders()
+    public function test header values are forced as arrays for multiheaders(): void
     {
         $response = new HttpResponse('', [
             'foo' => 'bar',
@@ -113,7 +113,7 @@ class HttpResponseTest extends TestCase
         ], $response->toApiGatewayFormat(true));
     }
 
-    public function test response with single cookie()
+    public function test response with single cookie(): void
     {
         $response = new HttpResponse('', [
             'set-cookie' => 'foo',
@@ -146,7 +146,7 @@ class HttpResponseTest extends TestCase
         ], $response->toApiGatewayFormatV2());
     }
 
-    public function test cookies are detected regardless of the header case()
+    public function test cookies are detected regardless of the header case(): void
     {
         $response = new HttpResponse('', [
             'SET-COOKIE' => ['foo', 'bar'],
@@ -161,7 +161,7 @@ class HttpResponseTest extends TestCase
         ], $response->toApiGatewayFormatV2());
     }
 
-    public function test response with multiple cookies()
+    public function test response with multiple cookies(): void
     {
         $response = new HttpResponse('', [
             'set-cookie' => ['foo', 'bar'],
@@ -195,7 +195,7 @@ class HttpResponseTest extends TestCase
         ], $response->toApiGatewayFormatV2());
     }
 
-    public function test streamed format()
+    public function test streamed format(): void
     {
         $response = new HttpResponse('<p>Hello world!</p>', [
             'content-type' => 'text/html; charset=utf-8',
@@ -208,14 +208,14 @@ class HttpResponseTest extends TestCase
         ], $this->chunks($response));
     }
 
-    public function test bodies produced progressively()
+    public function test bodies produced progressively(): void
     {
         $this->assertSame(['Hello ', 'world!'], array_slice($this->chunks(new HttpResponse($this->helloWorld())), 1));
         // The usual format joins them
         $this->assertSame('Hello world!', (new HttpResponse($this->helloWorld()))->toApiGatewayFormatV2()['body']);
     }
 
-    public function test binary bodies are streamed as is()
+    public function test binary bodies are streamed as is(): void
     {
         $binary = random_bytes(256);
         $response = new HttpResponse($binary, ['content-type' => 'image/png']);
@@ -223,7 +223,7 @@ class HttpResponseTest extends TestCase
         $this->assertSame($binary, $this->chunks($response)[1]);
     }
 
-    public function test binary bodies are encoded in base64()
+    public function test binary bodies are encoded in base64(): void
     {
         $bodies = [
             'binary' => random_bytes(256) . "\xff",
@@ -240,7 +240,7 @@ class HttpResponseTest extends TestCase
         }
     }
 
-    public function test UTF8 bodies are not encoded in base64()
+    public function test UTF8 bodies are not encoded in base64(): void
     {
         $format = (new HttpResponse('héllo ✓'))->toApiGatewayFormatV2();
 
@@ -248,7 +248,7 @@ class HttpResponseTest extends TestCase
         $this->assertSame('héllo ✓', $format['body']);
     }
 
-    public function test BREF_BINARY_RESPONSES encodes every body in base64()
+    public function test BREF_BINARY_RESPONSES encodes every body in base64(): void
     {
         putenv('BREF_BINARY_RESPONSES=1');
         try {
@@ -261,7 +261,7 @@ class HttpResponseTest extends TestCase
         $this->assertSame(base64_encode('Hello'), $format['body']);
     }
 
-    public function test streamed format without headers()
+    public function test streamed format without headers(): void
     {
         $this->assertStringStartsWith(
             '{"cookies":[],"statusCode":204,"headers":{}}',

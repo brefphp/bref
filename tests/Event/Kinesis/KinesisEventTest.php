@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 class KinesisEventTest extends TestCase
 {
-    public function test_event()
+    public function test_event(): void
     {
         // Arrange
         $rawEvent = json_decode(file_get_contents(__DIR__ . '/kinesis.json'), true);

@@ -19,7 +19,7 @@ class HttpApiTest extends TestCase
         ]);
     }
 
-    public function test supports multiple cookies with API Gateway format v2()
+    public function test supports multiple cookies with API Gateway format v2(): void
     {
         $response = $this->http->request('GET');
 

@@ -43,7 +43,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test simple request(int $version)
+    public function test simple request(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -75,7 +75,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with query string(int $version)
+    public function test request with query string(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -114,7 +114,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with multivalues query string have basic support(int $version)
+    public function test request with multivalues query string have basic support(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -169,7 +169,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
         ]);
     }
 
-    public function test request with requestContext array support()
+    public function test request with requestContext array support(): void
     {
         $event = [
             'version' => '1.0',
@@ -206,7 +206,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with arrays in query string(int $version)
+    public function test request with arrays in query string(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -248,7 +248,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with custom header(int $version)
+    public function test request with custom header(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -280,7 +280,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
         ]);
     }
 
-    public function test HTTPS is set for HTTPS requests()
+    public function test HTTPS is set for HTTPS requests(): void
     {
         $event = [
             'version' => '1.0',
@@ -314,7 +314,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with numeric header(int $version)
+    public function test request with numeric header(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -347,7 +347,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with custom multi header(int $version)
+    public function test request with custom multi header(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -383,7 +383,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with raw body(int $version)
+    public function test POST request with raw body(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -418,7 +418,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with form data(int $version)
+    public function test POST request with form data(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -458,7 +458,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with form data and content type(int $version)
+    public function test POST request with form data and content type(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -531,7 +531,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
      * @see https://github.com/brefphp/bref/issues/162
      */
     #[DataProvider('provideHttpMethodsWithRequestBodySupport')]
-    public function test request with body and no content length(int $version, string $method)
+    public function test request with body and no content length(int $version, string $method): void
     {
         $event = [
             'version' => '1.0',
@@ -566,7 +566,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request supports utf8 characters in body(int $version)
+    public function test request supports utf8 characters in body(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -602,7 +602,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test the content type header is not case sensitive(int $version)
+    public function test the content type header is not case sensitive(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -638,7 +638,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart form data(int $version)
+    public function test POST request with multipart form data(int $version): void
     {
         $body = "--testBoundary\r
 Content-Disposition: form-data; name=\"foo\"\r
@@ -689,7 +689,7 @@ baz\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart form data containing arrays(int $version)
+    public function test POST request with multipart form data containing arrays(int $version): void
     {
         $body = "--testBoundary\r
 Content-Disposition: form-data; name=\"delete[categories][]\"\r
@@ -748,7 +748,7 @@ Content-Disposition: form-data; name=\"delete[categories][]\"\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart form data containing indexed arrays(int $version)
+    public function test POST request with multipart form data containing indexed arrays(int $version): void
     {
         $body = "--testBoundary\r
 Content-Disposition: form-data; name=\"users[0][id]\"\r
@@ -819,7 +819,7 @@ b\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with cookies(int $version)
+    public function test request with cookies(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -855,7 +855,7 @@ b\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with invalid cookies(int $version)
+    public function test request with invalid cookies(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -889,7 +889,7 @@ b\r
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with multipart file uploads(int $version)
+    public function test POST request with multipart file uploads(int $version): void
     {
         $body = "--testBoundary\r
 Content-Disposition: form-data; name=\"foo\"; filename=\"lorem.txt\"\r
@@ -960,7 +960,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test POST request with base64 encoded body(int $version)
+    public function test POST request with base64 encoded body(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -999,7 +999,7 @@ Year,Make,Model
         ]);
     }
 
-    public function test HTTP_HOST header()
+    public function test HTTP_HOST header(): void
     {
         $event = [
             'version' => '1.0',
@@ -1032,7 +1032,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test PUT request(int $version)
+    public function test PUT request(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -1060,7 +1060,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test PATCH request(int $version)
+    public function test PATCH request(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -1088,7 +1088,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test DELETE request(int $version)
+    public function test DELETE request(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -1116,7 +1116,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test OPTIONS request(int $version)
+    public function test OPTIONS request(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -1144,7 +1144,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provide API Gateway versions')]
-    public function test request with basic auth(int $version)
+    public function test request with basic auth(int $version): void
     {
         $event = [
             'version' => '1.0',
@@ -1179,7 +1179,7 @@ Year,Make,Model
     }
 
     #[DataProvider('provideStatusCodes')]
-    public function test response with status code(int $expectedStatusCode)
+    public function test response with status code(int $expectedStatusCode): void
     {
         $statusCode = $this->get('status-code.php', [
             'version' => '1.0',
@@ -1197,7 +1197,7 @@ Year,Make,Model
         return [[200], [301], [302], [400], [401], [403], [404], [500], [504]];
     }
 
-    public function test response with headers()
+    public function test response with headers(): void
     {
         $response = $this->get('response-headers.php', [
             'version' => '1.0',
@@ -1212,7 +1212,7 @@ Year,Make,Model
         ], $response['headers']);
     }
 
-    public function test response with multivalue headers()
+    public function test response with multivalue headers(): void
     {
         $response = $this->get('response-headers.php', [
             'version' => '1.0',
@@ -1228,7 +1228,7 @@ Year,Make,Model
         ], $response['multiValueHeaders']);
     }
 
-    public function test response with cookies()
+    public function test response with cookies(): void
     {
         $cookieHeader = $this->get('cookies.php')['headers']['Set-Cookie'];
 
@@ -1238,7 +1238,7 @@ Year,Make,Model
         self::assertEquals('MyCookie=MyValue; expires=Fri, 12-Jan-2018 08:32:03 GMT; Max-Age=0; path=/hello/; domain=example.com; secure; HttpOnly', $cookieHeader);
     }
 
-    public function test response with multiple cookies with multiheader()
+    public function test response with multiple cookies with multiheader(): void
     {
         $cookieHeader = $this->get('cookies.php', [
             'version' => '1.0',
@@ -1254,7 +1254,7 @@ Year,Make,Model
         self::assertEquals('MyCookie=MyValue; expires=Fri, 12-Jan-2018 08:32:03 GMT; Max-Age=0; path=/hello/; domain=example.com; secure; HttpOnly', $cookieHeader[1]);
     }
 
-    public function test response with error_log()
+    public function test response with error_log(): void
     {
         $response = $this->get('error.php');
 
@@ -1268,7 +1268,7 @@ Year,Make,Model
     /**
      * Checks that a timeout cause by the PHP-FPM limit (not the Lambda limit) can be recovered from
      */
-    public function test FPM timeouts are recovered from()
+    public function test FPM timeouts are recovered from(): void
     {
         $this->fpm = new FpmHandler(__DIR__ . '/fixtures/timeout.php', __DIR__ . '/fixtures/php-fpm.conf');
         $this->fpm->start();
@@ -1298,7 +1298,7 @@ Year,Make,Model
     /**
      * See https://github.com/brefphp/bref/issues/862
      */
-    public function test worker logs are still written in case of a timeout()
+    public function test worker logs are still written in case of a timeout(): void
     {
         $this->fpm = new FpmHandler(__DIR__ . '/fixtures/timeout.php', __DIR__ . '/fixtures/php-fpm.conf');
         $this->fpm->start();
@@ -1316,7 +1316,7 @@ Year,Make,Model
         }
     }
 
-    public function test requests that FPM fails to start are reported as errors()
+    public function test requests that FPM fails to start are reported as errors(): void
     {
         $this->fpm = new FpmHandler(__DIR__ . '/fixtures/request.php', __DIR__ . '/fixtures/php-fpm-low-memory.conf');
         $this->fpm->start();
@@ -1346,7 +1346,7 @@ Year,Make,Model
     /**
      * @see https://github.com/brefphp/bref/issues/316
      */
-    public function test large response()
+    public function test large response(): void
     {
         // Repeat the test 5 times because some errors are random
         for ($i = 0; $i < 5; $i++) {
@@ -1356,7 +1356,7 @@ Year,Make,Model
         }
     }
 
-    public function test warmer events do not invoke the application()
+    public function test warmer events do not invoke the application(): void
     {
         // Run `timeout.php` to make sure that the handler is not really executed.
         // If it was, then PHP-FPM would timeout (and error).
@@ -1373,14 +1373,14 @@ Year,Make,Model
     /**
      * @see https://github.com/brefphp/bref/issues/1369
      */
-    public function test large logs()
+    public function test large logs(): void
     {
         $response = $this->get('large-logs.php');
 
         self::assertSame('Hello, world!', $response['body']);
     }
 
-    public function test the body is streamed while the script runs()
+    public function test the body is streamed while the script runs(): void
     {
         $this->startFpm(__DIR__ . '/fixtures/streamed.php');
         $file = sys_get_temp_dir() . '/bref-test-' . uniqid();
@@ -1406,7 +1406,7 @@ Year,Make,Model
         self::assertSame(['first', 'second'], array_slice($chunks, 1));
     }
 
-    public function test a timeout after the first bytes is thrown while reading the body()
+    public function test a timeout after the first bytes is thrown while reading the body(): void
     {
         $this->startFpm(__DIR__ . '/fixtures/streamed.php');
         $event = new HttpRequestEvent([
@@ -1432,7 +1432,7 @@ Year,Make,Model
         self::assertSame('firstsecond', $response['body']);
     }
 
-    public function test a response not read to its end does not break the next one()
+    public function test a response not read to its end does not break the next one(): void
     {
         $this->startFpm(__DIR__ . '/fixtures/large-response.php');
         $event = new HttpRequestEvent(['version' => '1.0', 'httpMethod' => 'GET']);
@@ -1454,7 +1454,7 @@ Year,Make,Model
         self::assertStringContainsString('The previous response was not entirely read from PHP-FPM', ob_get_contents());
     }
 
-    public function test an error while starting the response is thrown as is()
+    public function test an error while starting the response is thrown as is(): void
     {
         $this->startFpm(__DIR__ . '/fixtures/streaming.php');
         $event = new HttpRequestEvent(['version' => '1.0', 'httpMethod' => 'GET']);
@@ -1472,7 +1472,7 @@ Year,Make,Model
         self::assertStringNotContainsString('Bref will restart PHP-FPM', ob_get_contents());
     }
 
-    public function test a streamed Function URL response keeps its status and headers and sends chunks as they are flushed()
+    public function test a streamed Function URL response keeps its status and headers and sends chunks as they are flushed(): void
     {
         $this->startFpm(__DIR__ . '/fixtures/streaming.php');
         $event = $this->functionUrlEvent();
@@ -1496,7 +1496,7 @@ Year,Make,Model
         self::assertGreaterThan(0.3, end($times) - $times[1]);
     }
 
-    public function test the same response is buffered without response streaming()
+    public function test the same response is buffered without response streaming(): void
     {
         $this->startFpm(__DIR__ . '/fixtures/streaming.php');
 
@@ -1522,7 +1522,7 @@ Year,Make,Model
         ];
     }
 
-    public function test the response is sent before the work after fastcgi finish request()
+    public function test the response is sent before the work after fastcgi finish request(): void
     {
         $this->startFpm(__DIR__ . '/fixtures/finish-request.php');
         $file = sys_get_temp_dir() . '/bref-test-' . uniqid();
@@ -1545,7 +1545,7 @@ Year,Make,Model
         unlink($file);
     }
 
-    public function test work after the response is stopped before the Lambda timeout()
+    public function test work after the response is stopped before the Lambda timeout(): void
     {
         $this->startFpm(__DIR__ . '/fixtures/finish-request.php');
         $file = sys_get_temp_dir() . '/bref-test-' . uniqid();
@@ -1633,7 +1633,7 @@ Year,Make,Model
         $this->fpm->start();
     }
 
-    public function test request with encoded data()
+    public function test request with encoded data(): void
     {
         $event = [
             'version' => '2.0',
@@ -1673,7 +1673,7 @@ Year,Make,Model
         ]);
     }
 
-    public function test request with single quotes()
+    public function test request with single quotes(): void
     {
         $event = [
             'version' => '2.0',
@@ -1713,7 +1713,7 @@ Year,Make,Model
         ]);
     }
 
-    public function test the query string reaches PHP as it was sent()
+    public function test the query string reaches PHP as it was sent(): void
     {
         $event = [
             'version' => '2.0',
@@ -1753,7 +1753,7 @@ Year,Make,Model
         ]);
     }
 
-    public function test request with backslash characters()
+    public function test request with backslash characters(): void
     {
         $event = [
             'version' => '2.0',
@@ -1790,7 +1790,7 @@ Year,Make,Model
         ]);
     }
 
-    public function test request with null characters()
+    public function test request with null characters(): void
     {
         $event = [
             'version' => '2.0',
@@ -1827,7 +1827,7 @@ Year,Make,Model
         ]);
     }
 
-    public function test request with badly formed string()
+    public function test request with badly formed string(): void
     {
         $event = [
             'version' => '2.0',

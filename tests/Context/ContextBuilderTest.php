@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 class ContextBuilderTest extends TestCase
 {
-    public function test basic build()
+    public function test basic build(): void
     {
         $expectedAwsRequestId = 'test-request-id';
         $expectedInvokedFunctionArn = 'test-invocation-arn';
@@ -25,7 +25,7 @@ class ContextBuilderTest extends TestCase
         $this->assertSame($expectedTraceId, $context->getTraceId());
     }
 
-    public function test can build empty context()
+    public function test can build empty context(): void
     {
         $contextBuilder = new ContextBuilder;
 

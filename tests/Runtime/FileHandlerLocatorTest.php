@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 class FileHandlerLocatorTest extends TestCase
 {
-    public function test provides()
+    public function test provides(): void
     {
         $locator = new FileHandlerLocator(__DIR__ . '/Fixtures');
 
@@ -19,7 +19,7 @@ class FileHandlerLocatorTest extends TestCase
         $this->assertInstanceOf(Closure::class, $locator->get('foo.php'));
     }
 
-    public function test expects file to return handler()
+    public function test expects file to return handler(): void
     {
         $locator = new FileHandlerLocator(__DIR__ . '/Fixtures');
 
@@ -28,7 +28,7 @@ class FileHandlerLocatorTest extends TestCase
         $locator->get('broken.php');
     }
 
-    public function test accepts empty directory()
+    public function test accepts empty directory(): void
     {
         $locator = new FileHandlerLocator;
 
