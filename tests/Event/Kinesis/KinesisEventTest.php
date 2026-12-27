@@ -28,6 +28,16 @@ class KinesisEventTest extends TestCase
         $this->assertSame('bref-1', $record->getPartitionKey());
         $this->assertSame('eyJicmVmIjoxLCJkYXRhIjoxfQ==', $record->getRawData());
         $this->assertSame($data, $record->getData());
-        $this->assertEqualsWithDelta($date->getTimestamp(), $record->getApproximateArrivalTime()->getTimestamp(), 0);
+        $this->assertSame($date->format('U.u'), $record->getApproximateArrivalTime()->format('U.u'));
+    }
+
+    public function test_whole_second_arrival_time(): void
+    {
+        $rawEvent = json_decode(file_get_contents(__DIR__ . '/kinesis.json'), true);
+        $rawEvent['Records'][0]['kinesis']['approximateArrivalTimestamp'] = 1588051220;
+
+        $record = (new KinesisEvent($rawEvent))->getRecords()[0];
+
+        $this->assertSame('1588051220.000000', $record->getApproximateArrivalTime()->format('U.u'));
     }
 }
