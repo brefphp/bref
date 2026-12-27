@@ -85,6 +85,8 @@ use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 }
 ```
 
+If your kernel must extend another class than the Symfony `Kernel`, add `use \Bref\SymfonyBridge\BrefKernelTrait;` in the class instead of extending `BrefKernel`. In that case, `MicroKernelTrait` must be used in the parent class.
+
 ## Deployment
 
 Let's deploy the application to AWS Lambda:

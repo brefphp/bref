@@ -82,8 +82,10 @@ class Symfony extends App
             throw new RuntimeException('Symfony applications need the Symfony bridge of Bref: composer require bref/symfony-bridge');
         }
         // Without it, Symfony writes its cache in the directory of the application, which is read-only on Lambda
-        if (class_exists('App\Kernel') && ! is_subclass_of('App\Kernel', BrefKernel::class)) {
-            throw new RuntimeException('App\Kernel must extend Bref\SymfonyBridge\BrefKernel instead of Symfony\Component\HttpKernel\Kernel, in src/Kernel.php');
+        // The method comes from `BrefKernel`, or from `BrefKernelTrait` when the kernel must extend another class
+        // @phpstan-ignore function.impossibleType (the class exists in the application only)
+        if (class_exists('App\Kernel') && ! method_exists('App\Kernel', 'prepareCacheDir')) {
+            throw new RuntimeException('App\Kernel must extend Bref\SymfonyBridge\BrefKernel instead of Symfony\Component\HttpKernel\Kernel, in src/Kernel.php (or use Bref\SymfonyBridge\BrefKernelTrait if it must extend another class)');
         }
 
         // Only the cache that the application uses, warmed up before deploying
