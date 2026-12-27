@@ -7,8 +7,8 @@ namespace Bref\Event\Http;
  */
 final class HttpResponse
 {
-    private int $statusCode;
-    private array $headers;
+    private readonly int $statusCode;
+    private readonly array $headers;
     /** @var string|iterable<string> */
     private string|iterable $body;
 

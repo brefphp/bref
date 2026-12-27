@@ -47,9 +47,9 @@ final class LambdaRuntime
 
     private ?CurlHandle $curlHandleNext = null;
     private ?CurlHandle $curlHandleResult = null;
-    private string $apiUrl;
-    private Invoker $invoker;
-    private string $runtime;
+    private readonly string $apiUrl;
+    private readonly Invoker $invoker;
+    private readonly string $runtime;
     /** Sends the response of the current invocation. */
     private ?ResponseSender $responseSender = null;
 

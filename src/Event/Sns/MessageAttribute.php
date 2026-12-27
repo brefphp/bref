@@ -10,11 +10,9 @@ namespace Bref\Event\Sns;
  */
 class MessageAttribute
 {
-    private array $attribute;
-
-    public function __construct(array $attribute)
-    {
-        $this->attribute = $attribute;
+    public function __construct(
+        private array $attribute,
+    ) {
     }
 
     public function getType(): string

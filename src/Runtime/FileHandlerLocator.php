@@ -15,7 +15,7 @@ use Psr\Container\ContainerInterface;
  */
 class FileHandlerLocator implements ContainerInterface
 {
-    private string $directory;
+    private readonly string $directory;
 
     public function __construct(?string $directory = null)
     {

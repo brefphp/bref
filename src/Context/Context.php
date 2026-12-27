@@ -15,10 +15,10 @@ final class Context implements JsonSerializable
      * @param int $deadlineMs Holds the deadline Unix timestamp in millis
      */
     public function __construct(
-        private string $awsRequestId,
-        private int $deadlineMs,
-        private string $invokedFunctionArn,
-        private string $traceId
+        private readonly string $awsRequestId,
+        private readonly int $deadlineMs,
+        private readonly string $invokedFunctionArn,
+        private readonly string $traceId
     ) {
     }
 

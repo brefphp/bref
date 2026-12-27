@@ -12,8 +12,8 @@ use RuntimeException;
 final class Rate
 {
     private function __construct(
-        private int $value,
-        private string $unit,
+        private readonly int $value,
+        private readonly string $unit,
     ) {
         if ($value < 1) {
             throw new RuntimeException("Rate::{$unit}s($value) is invalid: the minimum is 1");

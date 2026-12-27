@@ -7,11 +7,9 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class Psr15Handler extends HttpHandler
 {
-    private RequestHandlerInterface $psr15Handler;
-
-    public function __construct(RequestHandlerInterface $psr15Handler)
-    {
-        $this->psr15Handler = $psr15Handler;
+    public function __construct(
+        private readonly RequestHandlerInterface $psr15Handler,
+    ) {
     }
 
     public function handleRequest(HttpRequestEvent $event, Context $context, HttpResponseWriter $responseWriter): void

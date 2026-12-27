@@ -17,7 +17,7 @@ final class FastCgiRequest extends AbstractRequest
     ) {
         $this->method = $method;
         parent::__construct($scriptFilename, new class($content) implements ComposesRequestContent {
-            public function __construct(private string $content)
+            public function __construct(private readonly string $content)
             {
             }
 

@@ -7,15 +7,11 @@ namespace Bref\Event\S3;
  */
 final class BucketObject
 {
-    private string $key;
-    private int $size;
-    private ?string $versionId;
-
-    public function __construct(string $key, int $size, ?string $versionId = null)
-    {
-        $this->key = $key;
-        $this->size = $size;
-        $this->versionId = $versionId;
+    public function __construct(
+        private readonly string $key,
+        private readonly int $size,
+        private readonly ?string $versionId = null,
+    ) {
     }
 
     /**

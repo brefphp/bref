@@ -22,8 +22,8 @@ final class HttpRequestEvent implements LambdaEvent
     private array $event;
     private string $method;
     private array $headers;
-    private string $queryString;
-    private float $payloadVersion;
+    private readonly string $queryString;
+    private readonly float $payloadVersion;
 
     public function __construct(mixed $event)
     {
