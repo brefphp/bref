@@ -66,7 +66,7 @@ class HttpHandlerTest extends TestCase
             public function handleRequest(HttpRequestEvent $event, Context $context, HttpResponseWriter $responseWriter): void
             {
                 $responseWriter->start(201, ['content-type' => 'text/plain']);
-                $responseWriter->capture(function () {
+                $responseWriter->capture(function (): void {
                     echo 'Hello';
                     echo ' world!';
                 });
@@ -135,7 +135,7 @@ class HttpHandlerTest extends TestCase
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
         $headers = null;
-        $handler = $this->handler(function (HttpRequestEvent $event) use (&$headers) {
+        $handler = $this->handler(function (HttpRequestEvent $event) use (&$headers): HttpResponse {
             $headers = $event->getHeaders();
             return new HttpResponse('Hello world!');
         });
@@ -151,7 +151,7 @@ class HttpHandlerTest extends TestCase
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
         putenv('BREF_RESPONSE_STREAMING');
         $headers = null;
-        $handler = $this->handler(function (HttpRequestEvent $event) use (&$headers) {
+        $handler = $this->handler(function (HttpRequestEvent $event) use (&$headers): HttpResponse {
             $headers = $event->getHeaders();
             return new HttpResponse('Hello world!');
         });
@@ -177,7 +177,7 @@ class HttpHandlerTest extends TestCase
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
         $received = null;
-        $handler = $this->handler(function (HttpRequestEvent $event) use (&$received) {
+        $handler = $this->handler(function (HttpRequestEvent $event) use (&$received): HttpResponse {
             $received = [$event->getQueryString(), $event->getHeaders()];
             return new HttpResponse('Hello world!');
         });
@@ -195,7 +195,7 @@ class HttpHandlerTest extends TestCase
     public function test the raw query string header is ignored without the origin secret variable()
     {
         $received = null;
-        $handler = $this->handler(function (HttpRequestEvent $event) use (&$received) {
+        $handler = $this->handler(function (HttpRequestEvent $event) use (&$received): HttpResponse {
             $received = [$event->getQueryString(), $event->getHeaders()];
             return new HttpResponse('Hello world!');
         });
@@ -240,7 +240,7 @@ class HttpHandlerTest extends TestCase
     public function test a response can end before the handler finishes()
     {
         $log = [];
-        $handler = new class(function () use (&$log) {
+        $handler = new class(function () use (&$log): void {
             $log[] = 'after the end';
         }) extends HttpHandler {
             public function __construct(private readonly Closure $afterEnd)
@@ -260,8 +260,8 @@ class HttpHandlerTest extends TestCase
 
         foreach ([true, false] as $streamed) {
             $log = [];
-            $lambdaResponse = new CallbackResponseStream(function () {
-            }, function () use (&$log) {
+            $lambdaResponse = new CallbackResponseStream(function (): void {
+            }, function () use (&$log): void {
                 $log[] = 'end';
             });
 

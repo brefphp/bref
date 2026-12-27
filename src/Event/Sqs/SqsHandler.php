@@ -28,7 +28,7 @@ abstract class SqsHandler implements Handler
         }
 
         $failures = array_map(
-            function (SqsRecord $record) {
+            function (SqsRecord $record): array {
                 return ['itemIdentifier' => $record->getMessageId()];
             },
             $this->failedRecords

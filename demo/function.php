@@ -2,7 +2,7 @@
 
 require __DIR__ . '/../vendor/autoload.php';
 
-return function ($event) {
+return function ($event): string {
     if (isset($event['error'])) {
         throw new Exception('This is an error');
     }

@@ -85,13 +85,13 @@ class HttpResponseWriterTest extends TestCase
     public function test output is captured as it is produced()
     {
         $sent = [];
-        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$sent) {
+        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$sent): void {
             $sent[] = $chunk;
         });
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
         $writer->start(200, []);
 
-        $writer->capture(function () use (&$sent) {
+        $writer->capture(function () use (&$sent): void {
             echo 'Hello';
             $sent[] = 'between';
             // Nested buffers, like templates do
@@ -110,7 +110,7 @@ class HttpResponseWriterTest extends TestCase
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: false);
         $writer->start(200, []);
 
-        $writer->capture(function () {
+        $writer->capture(function (): void {
             echo 'Hello';
             // Left open: closed with the capture, else it would swallow the next outputs
             ob_start();
@@ -142,9 +142,9 @@ class HttpResponseWriterTest extends TestCase
     public function test the response ends once()
     {
         $log = [];
-        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$log) {
+        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$log): void {
             $log[] = $chunk;
-        }, function () use (&$log) {
+        }, function () use (&$log): void {
             $log[] = 'end';
         });
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
@@ -183,7 +183,7 @@ class HttpResponseWriterTest extends TestCase
         $writer = new HttpResponseWriter(new InMemoryResponseStream, self::EVENT_V2, streamed: true);
 
         try {
-            $writer->capture(function () {
+            $writer->capture(function (): void {
                 echo 'Hello';
             });
             $this->fail('capture() must throw');

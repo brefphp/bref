@@ -82,7 +82,7 @@ abstract class BrefPhpTestCase extends TestCase
      */
     protected static function appsWithPackages(array $config): array
     {
-        return array_map(function (array $app) use ($config) {
+        return array_map(function (array $app) use ($config): array {
             foreach (['package', 'assets'] as $key) {
                 if (isset($app[$key])) {
                     self::assertMatchesRegularExpression('/^\$\{packages:(a[0-9a-f]{8})\}$/', $app[$key]);

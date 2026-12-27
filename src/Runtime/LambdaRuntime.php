@@ -162,7 +162,7 @@ final class LambdaRuntime
 
         // Retrieve invocation ID
         $contextBuilder = new ContextBuilder;
-        curl_setopt($this->curlHandleNext, CURLOPT_HEADERFUNCTION, function ($ch, $header) use ($contextBuilder) {
+        curl_setopt($this->curlHandleNext, CURLOPT_HEADERFUNCTION, function ($ch, $header) use ($contextBuilder): int {
             if (! preg_match('/:\s*/', $header)) {
                 return strlen($header);
             }
@@ -187,7 +187,7 @@ final class LambdaRuntime
 
         // Retrieve body
         $body = '';
-        curl_setopt($this->curlHandleNext, CURLOPT_WRITEFUNCTION, function ($ch, $chunk) use (&$body) {
+        curl_setopt($this->curlHandleNext, CURLOPT_WRITEFUNCTION, function ($ch, $chunk) use (&$body): int {
             $body .= $chunk;
 
             return strlen($chunk);

@@ -61,7 +61,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $output = $this->runtime->processNextEvent(function () {
+        $output = $this->runtime->processNextEvent(function (): array {
             return ['hello' => 'world'];
         });
 
@@ -73,7 +73,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $this->runtime->processNextEvent(function (array $event, Context $context) {
+        $this->runtime->processNextEvent(function (array $event, Context $context): array {
             return ['hello' => 'world', 'received-function-arn' => $context->getInvokedFunctionArn()];
         });
 
@@ -87,7 +87,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $output = $this->runtime->processNextEvent(function () {
+        $output = $this->runtime->processNextEvent(function (): never {
             throw new RuntimeException('This is an exception');
         });
 
@@ -100,7 +100,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $this->runtime->processNextEvent(function () {
+        $this->runtime->processNextEvent(function (): never {
             throw new RuntimeException('This is an exception', 0, new RuntimeException('The previous exception.', 0, new Exception('The original exception.')));
         });
 
@@ -315,7 +315,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         putenv('BREF_RESPONSE_STREAMING=1');
         $this->givenAnEvent(['requestContext' => ['domainName' => 'abc.lambda-url.eu-west-3.on.aws']]);
 
-        $this->runtime->processNextEvent(function () {
+        $this->runtime->processNextEvent(function (): never {
             throw new RuntimeException('Secret details');
         });
 
@@ -377,7 +377,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
 
         // The next invocation fails before its first byte: the error endpoint is used again
         $this->givenAnEvent(['Hello' => 'world!']);
-        $this->runtime->processNextEvent(function () {
+        $this->runtime->processNextEvent(function (): never {
             throw new RuntimeException('Failure before the first byte');
         });
 
@@ -388,7 +388,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['requestContext' => ['domainName' => 'abc.lambda-url.eu-west-3.on.aws']]);
 
-        $this->runtime->processNextEvent(function () {
+        $this->runtime->processNextEvent(function (): never {
             throw new RuntimeException('Failure');
         });
 
@@ -521,7 +521,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
             ),
         ]);
 
-        $this->runtime->processNextEvent(function ($event) {
+        $this->runtime->processNextEvent(function ($event): void {
         });
     }
 
@@ -536,7 +536,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
             ),
         ]);
 
-        $this->runtime->processNextEvent(function () {
+        $this->runtime->processNextEvent(function (): void {
         });
     }
 
@@ -552,7 +552,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
             ),
         ]);
 
-        $this->runtime->processNextEvent(function () {
+        $this->runtime->processNextEvent(function (): void {
         });
     }
 
@@ -642,7 +642,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['hello' => 'world!']);
 
-        $this->runtime->processNextEvent(function () {
+        $this->runtime->processNextEvent(function (): string {
             return "\xB1\x31";
         });
 
@@ -659,7 +659,7 @@ ERROR;
     {
         $this->givenAnEvent(['hello' => 'world!']);
 
-        $output = $this->runtime->processNextEvent(function () {
+        $output = $this->runtime->processNextEvent(function (): never {
             throw new RuntimeException("Invalid UTF-8: \xB1\x31", 0, new Exception("Previous: \xB1\x31"));
         });
 
@@ -861,7 +861,7 @@ ERROR;
     {
         $this->givenAnEvent([]);
 
-        $this->runtime->processNextEvent(function () use (&$requestId, &$traceId) {
+        $this->runtime->processNextEvent(function () use (&$requestId, &$traceId): array {
             $requestId = getenv('LAMBDA_REQUEST_ID');
             $traceId = getenv('_X_AMZN_TRACE_ID');
             return ['hello' => 'world'];

@@ -1392,7 +1392,7 @@ Year,Make,Model
         $context = new Context('abc', (time() + 30) * 1000, 'abc', 'abc');
 
         $chunks = [];
-        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$chunks, $file) {
+        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$chunks, $file): void {
             $chunks[] = $chunk;
             // The script only sends the rest once the first chunk is received
             if ($chunk === 'first') {
@@ -1416,7 +1416,7 @@ Year,Make,Model
             'queryStringParameters' => ['file' => '/nonexistent'],
         ]);
         $chunks = [];
-        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$chunks) {
+        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$chunks): void {
             $chunks[] = $chunk;
         });
 
@@ -1439,7 +1439,7 @@ Year,Make,Model
 
         // Like the Runtime API refusing a response: nothing is wanted after its first write
         $writes = 0;
-        $lambdaResponse = new CallbackResponseStream(function () use (&$writes) {
+        $lambdaResponse = new CallbackResponseStream(function () use (&$writes): bool {
             $writes++;
             return false;
         });
@@ -1479,7 +1479,7 @@ Year,Make,Model
 
         $chunks = [];
         $times = [];
-        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$chunks, &$times) {
+        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$chunks, &$times): void {
             $chunks[] = $chunk;
             $times[] = microtime(true);
         });
@@ -1531,9 +1531,9 @@ Year,Make,Model
         $body = '';
         $doneWhenSent = null;
         $event = ['version' => '1.0', 'httpMethod' => 'GET', 'queryStringParameters' => ['file' => $file]];
-        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$body) {
+        $lambdaResponse = new CallbackResponseStream(function (string $chunk) use (&$body): void {
             $body .= $chunk;
-        }, function () use ($file, &$doneWhenSent) {
+        }, function () use ($file, &$doneWhenSent): void {
             $doneWhenSent = file_exists($file);
         });
         $this->fpm->writeResponse($event, $context, new HttpResponseWriter($lambdaResponse, $event, streamed: false));

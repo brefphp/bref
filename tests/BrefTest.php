@@ -24,7 +24,7 @@ class BrefTest extends TestCase
     {
         $container = new FileHandlerLocator('');
 
-        Bref::setContainer(function () use ($container) {
+        Bref::setContainer(function () use ($container): FileHandlerLocator {
             return $container;
         });
 
