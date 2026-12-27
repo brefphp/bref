@@ -3,6 +3,7 @@
 namespace Bref\Cloud;
 
 use Bref\Cloud;
+use Bref\LaravelDsql\DsqlServiceProvider;
 use Bref\LaravelHealthCheck\BrefHealthCheckServiceProvider;
 use Bref\LaravelWebsockets\Handler as WebsocketsHandler;
 use Bref\Monolog\CloudWatchFormatter;
@@ -102,7 +103,37 @@ class Laravel extends App
      */
     public function useDatabase(string $name, bool $migrate = true): self
     {
+        if (isset($this->database['type'])) {
+            throw new RuntimeException('useDatabase() and useDsqlDatabase() cannot be used together: an application has one database');
+        }
         $this->database = ['name' => $name, 'migrate' => $migrate];
+
+        return $this;
+    }
+
+    /**
+     * Create an Aurora DSQL database for each environment, with `bref/laravel-dsql`: Bref Cloud sets the `DB_*`
+     * variables, allows the functions to connect to it, and runs `php artisan migrate --force` on each deployment.
+     *
+     * `bref remove` deletes the database with its environment. Removing this line from `bref.php` does not.
+     *
+     * @param bool     $migrate             Whether to run the migrations on each deployment, before the new code receives traffic.
+     * @param int|null $backupRetentionDays How many days back the database can be restored to, also after it is deleted. 7 by default, at most 35, 0 to turn backups off.
+     */
+    public function useDsqlDatabase(bool $migrate = true, ?int $backupRetentionDays = null): self
+    {
+        if (! class_exists(DsqlServiceProvider::class)) {
+            throw new RuntimeException('useDsqlDatabase() needs a Laravel package: composer require bref/laravel-dsql');
+        }
+        if (isset($this->database['name'])) {
+            throw new RuntimeException('useDatabase() and useDsqlDatabase() cannot be used together: an application has one database');
+        }
+        // Bref Cloud has the defaults, and validates the settings
+        $this->database = array_filter([
+            'type' => 'dsql',
+            'migrate' => $migrate,
+            'backupRetentionDays' => $backupRetentionDays,
+        ], fn ($value) => $value !== null);
 
         return $this;
     }
@@ -110,7 +141,7 @@ class Laravel extends App
     /**
      * Run Laravel broadcasting and Laravel Echo on an API Gateway WebSocket API, with `bref/laravel-websockets`.
      *
-     * @param 'database'|'dynamodb'|null $store Where the subscriptions are stored. By default, the database of `useDatabase()`, or else a DynamoDB table.
+     * @param 'database'|'dynamodb'|null $store Where the subscriptions are stored. By default, the database of `useDatabase()` or `useDsqlDatabase()`, or else a DynamoDB table.
      */
     public function useWebsockets(?string $store = null): self
     {

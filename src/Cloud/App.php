@@ -24,7 +24,7 @@ abstract class App
     /** @var array<string, mixed> */
     public array $variables = [];
 
-    /** @var array{name: string, migrate: bool}|null */
+    /** @var array{name?: string, type?: 'dsql', migrate: bool, backupRetentionDays?: int}|null */
     protected ?array $database = null;
 
     /** @var list<array<string, mixed>> */
@@ -238,7 +238,7 @@ abstract class App
 
     /**
      * Run commands of the application with the new code before it receives traffic, after the migrations of
-     * `useDatabase()`: when one fails, the deployment fails and the previous version stays live.
+     * the database: when one fails, the deployment fails and the previous version stays live.
      *
      * @param string ...$commands Artisan or Symfony commands, without `php artisan` or `php bin/console`, e.g. `cache:clear`. They run on every deployment: they must be safe to run again.
      */

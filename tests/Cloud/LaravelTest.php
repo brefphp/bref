@@ -292,6 +292,48 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame(['name' => 'main', 'migrate' => false], $app['database']);
     }
 
+    public function test an Aurora DSQL database per environment()
+    {
+        $app = $this->app(<<<'PHP'
+            class_alias(stdClass::class, Bref\LaravelDsql\DsqlServiceProvider::class);
+            Cloud::team('acme');
+            (new Laravel(name: 'website', php: '8.5'))->useDsqlDatabase();
+            PHP);
+        self::assertSame(['type' => 'dsql', 'migrate' => true], $app['database']);
+
+        $app = $this->app(<<<'PHP'
+            class_alias(stdClass::class, Bref\LaravelDsql\DsqlServiceProvider::class);
+            Cloud::team('acme');
+            (new Laravel(name: 'website', php: '8.5'))->useDsqlDatabase(migrate: false, backupRetentionDays: 0);
+            PHP);
+        self::assertSame(['type' => 'dsql', 'migrate' => false, 'backupRetentionDays' => 0], $app['database']);
+    }
+
+    public function test an Aurora DSQL database requires the package()
+    {
+        $this->assertBrefPhpFails(
+            <<<'PHP'
+            Cloud::team('acme');
+            (new Laravel(name: 'website', php: '8.5'))->useDsqlDatabase();
+            PHP,
+            'useDsqlDatabase() needs a Laravel package: composer require bref/laravel-dsql',
+        );
+    }
+
+    public function test an application has one database()
+    {
+        foreach (["useDatabase('main')->useDsqlDatabase()", "useDsqlDatabase()->useDatabase('main')"] as $calls) {
+            $this->assertBrefPhpFails(
+                <<<PHP
+                class_alias(stdClass::class, Bref\\LaravelDsql\\DsqlServiceProvider::class);
+                Cloud::team('acme');
+                (new Laravel(name: 'website', php: '8.5'))->$calls;
+                PHP,
+                'useDatabase() and useDsqlDatabase() cannot be used together: an application has one database',
+            );
+        }
+    }
+
     public function test websockets()
     {
         $app = $this->app(<<<'PHP'
