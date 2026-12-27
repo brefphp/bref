@@ -74,7 +74,7 @@ class HttpResponseWriterTest extends TestCase
 
     public function test write tells when the rest is not wanted()
     {
-        $lambdaResponse = new CallbackResponseStream(fn (string $chunk) => ! str_contains($chunk, 'stop'));
+        $lambdaResponse = new CallbackResponseStream(fn (string $chunk): bool => ! str_contains($chunk, 'stop'));
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
         $writer->start(200, []);
 
@@ -161,7 +161,7 @@ class HttpResponseWriterTest extends TestCase
 
     public function test a failure to end the response is thrown again by the next end()
     {
-        $lambdaResponse = new CallbackResponseStream(fn () => true, fn () => throw new RuntimeException('The response is too big'));
+        $lambdaResponse = new CallbackResponseStream(fn (): bool => true, fn (): never => throw new RuntimeException('The response is too big'));
 
         $writer = new HttpResponseWriter($lambdaResponse, self::EVENT_V2, streamed: true);
         $writer->start(200, []);

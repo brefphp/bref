@@ -30,7 +30,7 @@ class HttpHandlerTest extends TestCase
 
     public function test the response is written streamed or buffered()
     {
-        $handler = $this->handler(fn () => new HttpResponse('Hello world!', ['content-type' => 'text/plain']));
+        $handler = $this->handler(fn (): HttpResponse => new HttpResponse('Hello world!', ['content-type' => 'text/plain']));
 
         // The runtime chooses, depending on what invoked the function (see LambdaRuntimeTest)
         $this->assertSame([
@@ -45,7 +45,7 @@ class HttpHandlerTest extends TestCase
 
     public function test errors are thrown before anything is sent()
     {
-        $handler = $this->handler(fn () => throw new RuntimeException('Secret details'));
+        $handler = $this->handler(fn (): never => throw new RuntimeException('Secret details'));
 
         $lambdaResponse = new InMemoryResponseStream;
         $event = $this->event('abc.lambda-url.eu-west-3.on.aws');
@@ -98,7 +98,7 @@ class HttpHandlerTest extends TestCase
 
     public function test warmer events are answered without the application()
     {
-        $handler = $this->handler(fn () => throw new RuntimeException('The application must not run'));
+        $handler = $this->handler(fn (): never => throw new RuntimeException('The application must not run'));
 
         $response = $handler->handle(['warmer' => true], $this->context());
 
@@ -109,7 +109,7 @@ class HttpHandlerTest extends TestCase
     public function test requests without the origin secret are refused()
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
-        $handler = $this->handler(fn () => new HttpResponse('Hello world!'));
+        $handler = $this->handler(fn (): HttpResponse => new HttpResponse('Hello world!'));
 
         $missing = $handler->handle($this->event('abc.execute-api.eu-west-3.amazonaws.com'), $this->context());
         $wrong = $handler->handle($this->event('abc.execute-api.eu-west-3.amazonaws.com', ['x-bref-origin-secret' => 'wrong']), $this->context());
@@ -123,7 +123,7 @@ class HttpHandlerTest extends TestCase
     public function test streamed requests without the origin secret are refused()
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
-        $handler = $this->handler(fn () => new HttpResponse('Hello world!'));
+        $handler = $this->handler(fn (): HttpResponse => new HttpResponse('Hello world!'));
 
         $this->assertSame([
             '{"cookies":[],"statusCode":403,"headers":{"Content-Type":"text\\/plain"}}' . str_repeat("\0", 8),
@@ -210,7 +210,7 @@ class HttpHandlerTest extends TestCase
 
     public function test without the origin secret variable every request is answered()
     {
-        $handler = $this->handler(fn () => new HttpResponse('Hello world!'));
+        $handler = $this->handler(fn (): HttpResponse => new HttpResponse('Hello world!'));
 
         $result = $handler->handle($this->event('abc.execute-api.eu-west-3.amazonaws.com'), $this->context());
 

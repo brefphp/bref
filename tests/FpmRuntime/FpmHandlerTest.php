@@ -1328,7 +1328,7 @@ Year,Make,Model
                 'headers' => [
                     'Content-Type' => 'application/x-www-form-urlencoded',
                 ],
-                'body' => implode('&', array_map(fn (int $i) => "a{$i}[]=1", range(1, 50000))),
+                'body' => implode('&', array_map(fn (int $i): string => "a{$i}[]=1", range(1, 50000))),
             ], $this->fakeContext);
             $this->fail('No exception was thrown');
         } catch (FastCgiCommunicationFailed $e) {
@@ -1459,7 +1459,7 @@ Year,Make,Model
         $this->startFpm(__DIR__ . '/fixtures/streaming.php');
         $event = new HttpRequestEvent(['version' => '1.0', 'httpMethod' => 'GET']);
         // The status and headers cannot be sent
-        $lambdaResponse = new CallbackResponseStream(fn () => throw new RuntimeException('Cannot start the response'));
+        $lambdaResponse = new CallbackResponseStream(fn (): never => throw new RuntimeException('Cannot start the response'));
 
         try {
             $this->fpm->handleRequest($event, $this->fakeContext, new HttpResponseWriter($lambdaResponse, null, streamed: true));

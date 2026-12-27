@@ -66,7 +66,7 @@ final class CronExpression
         foreach (self::FIELDS[$name]['names'] ?? [] as $index => $value) {
             $field = str_replace($value, (string) ($min + $index), $field);
         }
-        $isValue = fn (string $value) => ctype_digit($value) && $value >= $min && $value <= $max;
+        $isValue = fn (string $value): bool => ctype_digit($value) && $value >= $min && $value <= $max;
 
         if ($name === 'day of month') {
             if (

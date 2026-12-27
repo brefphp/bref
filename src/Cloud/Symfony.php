@@ -135,7 +135,7 @@ class Symfony extends App
             'timeout' => $timeout,
             'maxInstances' => $maxInstances,
             'tmp' => $tmp,
-        ], fn ($value) => $value !== null);
+        ], fn ($value): bool => $value !== null);
 
         return $this;
     }

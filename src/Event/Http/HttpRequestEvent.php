@@ -218,7 +218,7 @@ final class HttpRequestEvent implements LambdaEvent
             // Multiple "Cookie" headers are not authorized
             // https://stackoverflow.com/questions/16305814/are-multiple-cookie-headers-allowed-in-an-http-request
             $cookieHeader = $this->headers['cookie'][0];
-            $cookieParts = array_map(fn (string $part) => trim($part, " \t"), explode(';', $cookieHeader));
+            $cookieParts = array_map(fn (string $part): string => trim($part, " \t"), explode(';', $cookieHeader));
         }
 
         $cookies = [];
@@ -340,7 +340,7 @@ final class HttpRequestEvent implements LambdaEvent
         }
         // Web servers like nginx and Apache drop these headers: `x_foo` would reach PHP
         // as the same HTTP_X_FOO variable as `x-foo`, and replace the value set by a proxy
-        $headers = array_filter($headers, fn ($name) => ! str_contains((string) $name, '_'), ARRAY_FILTER_USE_KEY);
+        $headers = array_filter($headers, fn ($name): bool => ! str_contains((string) $name, '_'), ARRAY_FILTER_USE_KEY);
         $headers = array_change_key_case($headers, CASE_LOWER);
 
         $hasBody = ! empty($this->event['body']);

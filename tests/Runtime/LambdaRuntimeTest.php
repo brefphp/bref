@@ -116,7 +116,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $this->runtime->processNextEvent(fn () => $this->resultWithChunks((function () {
+        $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks((function () {
             yield 'Hello ';
             yield '';
             yield 'world!';
@@ -132,7 +132,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $this->runtime->processNextEvent(fn () => new InvocationResult('text/plain', function (ResponseStream $response) {
+        $this->runtime->processNextEvent(fn (): InvocationResult => new InvocationResult('text/plain', function (ResponseStream $response): void {
             $response->write('Hello ');
             $response->write('world!');
         }));
@@ -144,7 +144,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $output = $this->runtime->processNextEvent(fn () => new InvocationResult('text/plain', function () {
+        $output = $this->runtime->processNextEvent(fn (): InvocationResult => new InvocationResult('text/plain', function (): never {
             throw new RuntimeException('Failure before the first byte');
         }));
 
@@ -156,7 +156,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $output = $this->runtime->processNextEvent(fn () => $this->resultWithChunks((function () {
+        $output = $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks((function () {
             yield 'Hello';
             throw new RuntimeException('Failure in the middle');
         })()));
@@ -175,7 +175,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $output = $this->runtime->processNextEvent(fn () => new InvocationResult('text/plain', function () {
+        $output = $this->runtime->processNextEvent(fn (): InvocationResult => new InvocationResult('text/plain', function (): never {
             throw new RuntimeException('Failure before the first byte');
         }, failuresInTrailer: true));
 
@@ -229,7 +229,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
             }
         })();
 
-        $output = $this->runtime->processNextEvent(fn () => $this->resultWithChunks($chunks));
+        $output = $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks($chunks));
 
         $this->assertFalse($output);
         // The first byte is always sent, then the response ends with the error in its trailers
@@ -244,13 +244,13 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         // 3 seconds left: enough for a small response, not for a big one throttled by Lambda
         $this->givenAnEvent(['Hello' => 'world!'], (int) (microtime(true) * 1000) + 3000);
-        $this->runtime->processNextEvent(fn () => $this->resultWithChunks(['small', ' response']));
+        $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks(['small', ' response']));
         $this->assertSame('small response', $this->streamedResponse()->getBody()->__toString());
         Server::flush();
 
         $this->givenAnEvent(['Hello' => 'world!'], (int) (microtime(true) * 1000) + 3000);
         $big = str_repeat('a', 7 * 1024 * 1024);
-        $this->runtime->processNextEvent(fn () => $this->resultWithChunks([$big, ' end']));
+        $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks([$big, ' end']));
         $response = $this->streamedResponse();
         $this->assertSame(strlen($big), $response->getBody()->getSize());
         $this->assertSame(ResponseTimedOut::class, $response->getHeaderLine('lambda-runtime-function-error-type'));
@@ -260,7 +260,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!'], (int) (microtime(true) * 1000) + 500);
 
-        $this->runtime->processNextEvent(fn () => ['Hello' => 'world!']);
+        $this->runtime->processNextEvent(fn (): array => ['Hello' => 'world!']);
 
         $this->assertInvocationResult(['Hello' => 'world!']);
     }
@@ -269,7 +269,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $this->runtime->processNextEvent(fn () => new InvocationResult('text/plain', function (ResponseStream $response) {
+        $this->runtime->processNextEvent(fn (): InvocationResult => new InvocationResult('text/plain', function (ResponseStream $response): never {
             $response->write('Hello');
             $response->end();
             // E.g. terminate callbacks: the response is already complete
@@ -332,7 +332,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $output = $this->runtime->processNextEvent(fn () => $this->resultWithChunks(['', '']));
+        $output = $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks(['', '']));
 
         $this->assertTrue($output);
         $this->assertSame('', $this->streamedResponse()->getBody()->__toString());
@@ -346,7 +346,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
         // The test server records text: a big body of random text
         $big = bin2hex(random_bytes(150_000));
 
-        $this->runtime->processNextEvent(fn () => $this->resultWithChunks([$tricky, $big, $tricky]));
+        $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks([$tricky, $big, $tricky]));
 
         $this->assertSame($tricky . $big . $tricky, $this->streamedResponse()->getBody()->__toString());
     }
@@ -358,7 +358,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
             new Response(413, [], '{"errorMessage": "Exceeded maximum allowed payload size (6291556 bytes).", "errorType": "RequestEntityTooLarge"}'),
         ]);
 
-        $output = $this->runtime->processNextEvent(fn () => $this->resultWithChunks(['Hello ', 'world!']));
+        $output = $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks(['Hello ', 'world!']));
 
         $this->assertFalse($output);
         // The response was sent: no error request (the Runtime API would refuse it)
@@ -369,7 +369,7 @@ class LambdaRuntimeTest extends RuntimeTestCase
     public function test the invocation after a failed stream can report its own failure()
     {
         $this->givenAnEvent(['Hello' => 'world!']);
-        $this->runtime->processNextEvent(fn () => $this->resultWithChunks((function () {
+        $this->runtime->processNextEvent(fn (): InvocationResult => $this->resultWithChunks((function () {
             yield 'Hello';
             throw new RuntimeException('Failure in the middle');
         })()));
@@ -802,7 +802,7 @@ ERROR;
 
         $this->givenAnEvent([]);
 
-        $output = $this->runtime->processNextEvent(fn () => []);
+        $output = $this->runtime->processNextEvent(fn (): array => []);
 
         $this->assertFalse($output);
         $this->assertInvocationErrorResult('Exception', 'This is an exception in beforeInvoke');
@@ -823,7 +823,7 @@ ERROR;
         });
 
         $this->givenAnEvent([]);
-        $output = $this->runtime->processNextEvent(fn () => []);
+        $output = $this->runtime->processNextEvent(fn (): array => []);
 
         $this->assertFalse($output);
         $this->assertErrorInLogs('Exception', 'This is an exception in afterInvoke');
@@ -847,7 +847,7 @@ ERROR;
         });
 
         $this->givenAnEvent([]);
-        $output = $this->runtime->processNextEvent(fn () => throw new Exception('Invocation error'));
+        $output = $this->runtime->processNextEvent(fn (): never => throw new Exception('Invocation error'));
 
         $this->assertFalse($output);
         // The error response was already sent, it contains the handler error

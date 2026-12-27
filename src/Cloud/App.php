@@ -211,7 +211,7 @@ abstract class App
             'sqs' => $sqs,
             'sns' => $sns,
             'eventBridge' => $eventBridge,
-        ], fn ($value) => $value !== null);
+        ], fn ($value): bool => $value !== null);
 
         return $this;
     }
@@ -325,7 +325,7 @@ abstract class App
         $fileList = scandir($assetsPath);
         $fileList = array_filter(
             $fileList,
-            fn ($file) => ! in_array($file, ['.', '..', '.htaccess', 'hot'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
+            fn ($file): bool => ! in_array($file, ['.', '..', '.htaccess', 'hot'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
         );
         if (empty($fileList)) {
             return $config;

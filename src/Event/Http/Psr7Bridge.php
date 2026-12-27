@@ -53,7 +53,7 @@ final class Psr7Bridge
             'PHP_AUTH_USER' => $user,
             'PHP_AUTH_PW' => $password,
             'HTTPS' => $event->isHttps() ? 'on' : null,
-        ], fn ($value) => $value !== null);
+        ], fn ($value): bool => $value !== null);
 
         foreach ($headers as $name => $values) {
             $server['HTTP_' . strtoupper(str_replace('-', '_', (string) $name))] = $values[0];

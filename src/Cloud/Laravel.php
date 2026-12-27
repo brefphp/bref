@@ -152,7 +152,7 @@ class Laravel extends App
             'tries' => $tries,
             'backoff' => $backoff,
             'tmp' => $tmp,
-        ], fn ($value) => $value !== null);
+        ], fn ($value): bool => $value !== null);
 
         return $this;
     }

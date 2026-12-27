@@ -229,9 +229,9 @@ class Psr7BridgeTest extends CommonHttpTest
 
     public function test multipart fields over max_input_vars are ignored like PHP does()
     {
-        $parts = array_map(fn (int $i) => ["field$i", 'value'], range(1, 1001));
+        $parts = array_map(fn (int $i): array => ["field$i", 'value'], range(1, 1001));
 
-        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+        [$request, $output] = self::withOutput(fn (): ServerRequestInterface => self::multipartRequest($parts));
 
         self::assertCount(1000, $request->getParsedBody());
         self::assertArrayHasKey('field1000', $request->getParsedBody());
@@ -241,9 +241,9 @@ class Psr7BridgeTest extends CommonHttpTest
 
     public function test multipart files over max_file_uploads are ignored like PHP does()
     {
-        $parts = array_map(fn (int $i) => ["file$i", 'content', "$i.txt"], range(1, 21));
+        $parts = array_map(fn (int $i): array => ["file$i", 'content', "$i.txt"], range(1, 21));
 
-        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+        [$request, $output] = self::withOutput(fn (): ServerRequestInterface => self::multipartRequest($parts));
 
         self::assertCount(20, $request->getUploadedFiles());
         self::assertArrayHasKey('file20', $request->getUploadedFiles());
@@ -254,9 +254,9 @@ class Psr7BridgeTest extends CommonHttpTest
     public function test multipart bodies over the parts limit are ignored()
     {
         // PHP's default limit: max_input_vars + max_file_uploads parts
-        $parts = array_map(fn (int $i) => ["field$i", 'value'], range(1, 1021));
+        $parts = array_map(fn (int $i): array => ["field$i", 'value'], range(1, 1021));
 
-        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+        [$request, $output] = self::withOutput(fn (): ServerRequestInterface => self::multipartRequest($parts));
 
         self::assertNull($request->getParsedBody());
         self::assertStringContainsString('Multipart body parts limit exceeded 1020. To increase the limit change max_multipart_body_parts in php.ini.', $output);
@@ -264,10 +264,10 @@ class Psr7BridgeTest extends CommonHttpTest
 
     public function test empty file inputs do not count toward max_file_uploads like PHP does()
     {
-        $parts = array_map(fn (int $i) => ["empty$i", '', ''], range(1, 21));
+        $parts = array_map(fn (int $i): array => ["empty$i", '', ''], range(1, 21));
         $parts[] = ['file', 'content', 'file.txt'];
 
-        [$request, $output] = self::withOutput(fn () => self::multipartRequest($parts));
+        [$request, $output] = self::withOutput(fn (): ServerRequestInterface => self::multipartRequest($parts));
 
         self::assertCount(22, $request->getUploadedFiles());
         self::assertSame('content', $request->getUploadedFiles()['file']->getStream()->getContents());
