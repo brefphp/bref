@@ -13,7 +13,7 @@ class SqsRecordTest extends TestCase
 
         $sqsRecord = new SqsRecord($event['Records'][0]);
 
-        $this->assertSame($sqsRecord->getQueueName(), 'my-queue');
+        $this->assertSame('my-queue', $sqsRecord->getQueueName());
     }
 
     public function test_it_can_get_queue_url_from_sqs_event()

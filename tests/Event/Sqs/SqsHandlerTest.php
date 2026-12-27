@@ -30,12 +30,12 @@ class SqsHandlerTest extends TestCase
 
         $result = $handler->handle($event, Context::fake());
 
-        self::assertSame($result, [
+        self::assertSame([
             'batchItemFailures' => [
                 ['itemIdentifier' => '2'],
                 ['itemIdentifier' => '4'],
             ],
-        ]);
+        ], $result);
     }
 
     /**

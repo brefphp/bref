@@ -18,7 +18,7 @@ class HttpRequestEventTest extends CommonHttpTest
 
     protected function assertBody(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getBody());
+        $this->assertSame($expected, $this->event->getBody());
     }
 
     protected function assertContentType(?string $expected): void
@@ -56,17 +56,17 @@ class HttpRequestEventTest extends CommonHttpTest
 
     protected function assertMethod(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getMethod());
+        $this->assertSame($expected, $this->event->getMethod());
     }
 
     protected function assertPath(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getPath());
+        $this->assertSame($expected, $this->event->getPath());
     }
 
     protected function assertQueryString(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getQueryString());
+        $this->assertSame($expected, $this->event->getQueryString());
     }
 
     protected function assertQueryParameters(array $expected): void
@@ -76,42 +76,42 @@ class HttpRequestEventTest extends CommonHttpTest
 
     protected function assertProtocol(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getProtocol());
+        $this->assertSame($expected, $this->event->getProtocol());
     }
 
     protected function assertProtocolVersion(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getProtocolVersion());
+        $this->assertSame($expected, $this->event->getProtocolVersion());
     }
 
     protected function assertRemotePort(int $expected): void
     {
-        $this->assertEquals($expected, $this->event->getRemotePort());
+        $this->assertSame($expected, $this->event->getRemotePort());
     }
 
     protected function assertServerName(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getServerName());
+        $this->assertSame($expected, $this->event->getServerName());
     }
 
     protected function assertServerPort(int $expected): void
     {
-        $this->assertEquals($expected, $this->event->getServerPort());
+        $this->assertSame($expected, $this->event->getServerPort());
     }
 
     protected function assertUri(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getUri());
+        $this->assertSame($expected, $this->event->getUri());
     }
 
     protected function assertHasMultiHeader(bool $expected): void
     {
-        $this->assertEquals($expected, $this->event->hasMultiHeader());
+        $this->assertSame($expected, $this->event->hasMultiHeader());
     }
 
     protected function assertSourceIp(string $expected): void
     {
-        $this->assertEquals($expected, $this->event->getSourceIp());
+        $this->assertSame($expected, $this->event->getSourceIp());
     }
 
     protected function assertParsedBody(array | null $expected): void

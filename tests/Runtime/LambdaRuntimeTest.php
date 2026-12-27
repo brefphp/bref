@@ -760,7 +760,7 @@ ERROR;
         $this->runtime->processNextEvent($handler);
 
         $this->assertEquals('GET', $handler->request->getMethod());
-        $this->assertEquals('/path', (string) $handler->request->getUri());
+        $this->assertSame('/path', (string) $handler->request->getUri());
         $this->assertInstanceOf(HttpRequestEvent::class, $handler->request->getAttribute('lambda-event'));
         $this->assertInstanceOf(Context::class, $handler->request->getAttribute('lambda-context'));
         $this->assertInvocationResult([
