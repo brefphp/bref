@@ -480,7 +480,7 @@ class Psr7BridgeTest extends CommonHttpTest
 
     protected function assertBody(string $expected): void
     {
-        $this->assertEquals($expected, $this->request->getBody()->getContents());
+        $this->assertSame($expected, $this->request->getBody()->getContents());
     }
 
     protected function assertContentType(?string $expected): void
@@ -500,20 +500,20 @@ class Psr7BridgeTest extends CommonHttpTest
 
     protected function assertMethod(string $expected): void
     {
-        $this->assertEquals($expected, $this->request->getMethod());
+        $this->assertSame($expected, $this->request->getMethod());
         $this->assertEquals($expected, $this->request->getServerParams()['REQUEST_METHOD']);
     }
 
     protected function assertPath(string $expected): void
     {
-        $this->assertEquals($expected, $this->request->getUri()->getPath());
+        $this->assertSame($expected, $this->request->getUri()->getPath());
     }
 
     protected function assertQueryString(string $expected): void
     {
         $this->assertEquals($expected, $this->request->getServerParams()['QUERY_STRING'] ?? '');
         // PSR-7 URIs percent-encode the characters that RFC 3986 does not allow, e.g. `[`
-        $this->assertEquals((new Uri('?' . $expected))->getQuery(), $this->request->getUri()->getQuery());
+        $this->assertSame((new Uri('?' . $expected))->getQuery(), $this->request->getUri()->getQuery());
     }
 
     protected function assertQueryParameters(array $expected): void
@@ -529,7 +529,7 @@ class Psr7BridgeTest extends CommonHttpTest
 
     protected function assertProtocolVersion(string $expected): void
     {
-        $this->assertEquals($expected, $this->request->getProtocolVersion());
+        $this->assertSame($expected, $this->request->getProtocolVersion());
     }
 
     protected function assertHeader(string $header, array $expectedValue): void
