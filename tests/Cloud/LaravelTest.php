@@ -82,6 +82,7 @@ class LaravelTest extends BrefPhpTestCase
                 permissions: [['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']],
                 vpc: ['subnetIds' => ['subnet-1', 'subnet-2'], 'securityGroupIds' => ['sg-1']],
                 octane: true,
+                logRetentionDays: 365,
             );
             PHP);
 
@@ -93,6 +94,7 @@ class LaravelTest extends BrefPhpTestCase
         self::assertSame([['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']], $app['permissions']);
         self::assertSame(['subnetIds' => ['subnet-1', 'subnet-2'], 'securityGroupIds' => ['sg-1']], $app['vpc']);
         self::assertTrue($app['octane']);
+        self::assertSame(365, $app['logRetentionDays']);
     }
 
     public function test the variables()

@@ -76,6 +76,7 @@ class SymfonyTest extends BrefPhpTestCase
                 architecture: 'x86',
                 web: ['memory' => 2048],
                 console: ['timeout' => 300],
+                logRetentionDays: 30,
             );
             $app->domain('example.com')
                 ->allow('ses:SendEmail')
@@ -86,6 +87,7 @@ class SymfonyTest extends BrefPhpTestCase
         self::assertSame('x86', $app['architecture']);
         self::assertSame(['memory' => 2048], $app['web']);
         self::assertSame(['timeout' => 300], $app['console']);
+        self::assertSame(30, $app['logRetentionDays']);
         self::assertSame(['names' => ['example.com']], $app['domain']);
         self::assertSame([['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']], $app['permissions']);
         self::assertSame(['app:index'], $app['beforeDeploy']);
