@@ -139,7 +139,7 @@ AWS Lambda has a built-in mechanism to forward logs written to `stderr` (or `std
 
         `bref logs` shows one line per log entry. It hides the lines that Lambda and PHP-FPM write on every invocation (`START`, `END`, `REPORT`…), use `--all` to include them.
 
-        Run `bref logs --help` for all the options. Add `--json` for machine-readable output. To use the command outside the project directory, set the application with `--app` and `--team`. `bref logs` is also designed for [AI agents](/docs/cloud#ai-agents).
+        Run `bref logs --help` for all the options. Add `--json` for machine-readable output. To use the command outside the project directory, set the application with `--app` and `--team`. `bref logs` is also designed for [AI agents](/docs/cloud-ai-agents).
     </Tabs.Tab>
     <Tabs.Tab>
         You can view logs in the [CloudWatch console](https://console.aws.amazon.com/cloudwatch/home#logs:), or in the terminal with `serverless logs`:

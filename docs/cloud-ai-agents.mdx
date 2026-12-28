@@ -1,0 +1,129 @@
+---
+description: "Connect AI agents like Claude, ChatGPT, Codex or Cursor to Bref Cloud with its MCP server."
+---
+
+import { Tabs } from 'nextra/components';
+
+# AI agents
+
+AI agents like Claude, ChatGPT, Codex or Cursor can work with your applications through the Bref Cloud MCP server. For example, you can ask an agent to:
+
+- find the error behind a bug report in the logs and the traces of production
+- explain why the last deployment failed
+- investigate failed jobs, then retry them once the fix is deployed
+- create a database for a new project
+
+Agents that run commands on your machine can also use the [`bref` CLI](#with-the-bref-cli).
+
+## Connecting an agent
+
+The URL of the MCP server is:
+
+```
+https://bref.cloud/mcp
+```
+
+<Tabs items={['Claude', 'Claude Code', 'ChatGPT', 'Codex', 'Cursor']}>
+    <Tabs.Tab>
+        1. Open [the connectors](https://claude.ai/customize/connectors) in Claude, click "Add", then "Add custom connector".
+        2. Enter `https://bref.cloud/mcp` as the URL. If Claude asks for a sign-in method, choose OAuth with automatic registration.
+        3. Click "Connect".
+
+        On the Team and Enterprise plans of Claude, an owner of the organization first adds the connector in the organization settings.
+    </Tabs.Tab>
+    <Tabs.Tab>
+        Add the MCP server, then sign in:
+
+        ```bash
+        claude mcp add --transport http --scope user bref-cloud https://bref.cloud/mcp
+        claude mcp login bref-cloud
+        ```
+
+        You can also sign in from a session, with the `/mcp` command.
+    </Tabs.Tab>
+    <Tabs.Tab>
+        1. Open [the plugins](https://chatgpt.com/plugins) in ChatGPT, click the plus button, then "Add custom MCP server".
+        2. Enter `https://bref.cloud/mcp` as the server URL, and choose OAuth as the authentication.
+        3. Create the plugin, then install it.
+
+        Custom MCP servers are not available on all ChatGPT plans, see [the ChatGPT documentation](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+    </Tabs.Tab>
+    <Tabs.Tab>
+        Add the MCP server, then sign in:
+
+        ```bash
+        codex mcp add bref-cloud --url https://bref.cloud/mcp
+        codex mcp login bref-cloud
+        ```
+    </Tabs.Tab>
+    <Tabs.Tab>
+        Add the MCP server to `~/.cursor/mcp.json`, then sign in from the MCP settings of Cursor:
+
+        ```json
+        {
+            "mcpServers": {
+                "bref-cloud": {
+                    "url": "https://bref.cloud/mcp"
+                }
+            }
+        }
+        ```
+    </Tabs.Tab>
+</Tabs>
+
+Other agents work too, if they support remote MCP servers with OAuth.
+
+## Choosing what an agent can access
+
+When you connect an agent, Bref Cloud asks what it can access:
+
+![The Bref Cloud page to connect an agent](./cloud/connect-ai-agent.png)
+
+- **Teams**: the agent only sees the teams you select.
+- **Access**: read only, or read and write.
+- **Allow running commands**: with write access, the agent can also run Artisan, Tinker and console commands in all the environments, including production. Commands can change or delete data, and read the secrets of the application.
+- **Duration**: from 1 day to 90 days, or no time limit. The agent then has to ask for access again.
+
+An agent acts on your behalf, with your role in each team. If your role in a team is read-only, the agent can only read in that team, even with write access.
+
+Logs are returned to the agent as they are. If your application logs personal data or secrets, the agent can read them.
+
+## What agents can do
+
+With **read-only** access:
+
+- list the applications, their environments and their deployments, with the output of each deployment
+- run [health checks](/docs/monitoring#bref-cloud)
+- search logs and [traces](/xray), and read metrics
+- list failed Laravel jobs and the messages in dead-letter queues
+- list the files in S3 buckets, and get a download link
+- list databases, database snapshots and networks
+- list the names of secrets, never their values
+- read the audit log, if you are an admin of the team
+
+With **read and write** access, also:
+
+- redeploy an environment, or roll it back to an earlier deployment (applications deployed with `bref.php`)
+- retry failed Laravel jobs, and send messages from dead-letter queues back to their queue
+- create databases and database snapshots
+- create secrets
+
+If you allow it, agents can also run Artisan, Tinker and console commands.
+
+Apart from what commands can do, agents cannot delete applications, databases, files or secrets, and cannot change the value of an existing secret. Rolling back an environment removes the AWS resources added since the earlier deployment, like in the dashboard.
+
+To deploy new code, agents use [`bref deploy`](./cloud-deploy.mdx) or your CI.
+
+## Disconnecting an agent
+
+The [AI agents](https://bref.cloud/user/ai-agents) page, in the user menu of Bref Cloud, lists the agents you connected, with their teams, their access and when they were last used. Click "Disconnect" to immediately remove the access of an agent.
+
+To change the teams or the access of an agent, disconnect it, then connect it again.
+
+Team admins can see in the "Audit logs" page which agents were connected to the team, and what they changed.
+
+## With the `bref` CLI
+
+Agents that run commands on your machine, like Claude Code, Codex or Cursor, can also read the logs and the deployments of your applications with the `bref` CLI: `bref logs`, `bref deployments`, `bref deployments:show` and `bref deployments:logs`.
+
+The CLI detects when an agent runs it and adapts its output: no colors or spinners, logs as compact text, and deployments as JSON.

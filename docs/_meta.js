@@ -59,6 +59,9 @@ export default {
   "cloud-existing-applications": {
     "title": "Existing applications"
   },
+  "cloud-ai-agents": {
+    "title": "AI agents"
+  },
   "cloud-security": {
     "title": "Security"
   },
