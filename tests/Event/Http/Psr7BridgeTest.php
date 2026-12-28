@@ -111,6 +111,72 @@ class Psr7BridgeTest extends CommonHttpTest
     }
 
     /**
+     * @testWith ["PUT"]
+     *           ["PATCH"]
+     */
+    public function test form data is parsed for other methods with a body(string $method)
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => $method,
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'body' => 'foo=bar&bim[]=baz',
+        ]), Context::fake());
+
+        self::assertSame(['foo' => 'bar', 'bim' => ['baz']], $request->getParsedBody());
+        self::assertSame('foo=bar&bim[]=baz', $request->getBody()->getContents());
+    }
+
+    /**
+     * @testWith ["PUT"]
+     *           ["PATCH"]
+     */
+    public function test multipart fields and files are parsed for other methods with a body(string $method)
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => $method,
+            'headers' => ['Content-Type' => 'multipart/form-data; boundary=testBoundary'],
+            'body' => "--testBoundary\r\nContent-Disposition: form-data; name=\"foo\"\r\n\r\nbar\r\n"
+                . "--testBoundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\n\r\nabc\r\n"
+                . "--testBoundary--\r\n",
+        ]), Context::fake());
+
+        self::assertSame(['foo' => 'bar'], $request->getParsedBody());
+        $file = $request->getUploadedFiles()['file'];
+        self::assertSame('a.txt', $file->getClientFilename());
+        self::assertSame('abc', $file->getStream()->getContents());
+    }
+
+    /**
+     * @testWith ["PUT", null]
+     *           ["PATCH", null]
+     *           ["PUT", "application/json"]
+     *           ["PUT", "multipart/mixed; boundary=testBoundary"]
+     */
+    public function test the body is not parsed without a form content type for other methods(string $method, ?string $contentType)
+    {
+        $body = "--testBoundary\r\nContent-Disposition: form-data; name=\"foo\"\r\n\r\nbar\r\n--testBoundary--\r\n";
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => $method,
+            'headers' => $contentType === null ? [] : ['Content-Type' => $contentType],
+            'body' => $body,
+        ]), Context::fake());
+
+        self::assertNull($request->getParsedBody());
+        self::assertSame($body, $request->getBody()->getContents());
+    }
+
+    public function test the body is not parsed for DELETE requests()
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => 'DELETE',
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'body' => 'foo=bar',
+        ]), Context::fake());
+
+        self::assertNull($request->getParsedBody());
+    }
+
+    /**
      * @dataProvider provideMalformedMultipartBodies
      */
     public function test malformed multipart bodies are ignored like PHP does(string $contentType, string $body)

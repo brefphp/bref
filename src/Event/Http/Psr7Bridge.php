@@ -110,7 +110,7 @@ final class Psr7Bridge
     private static function parseBodyAndUploadedFiles(HttpRequestEvent $event, string $awsRequestId): array
     {
         $contentType = $event->getContentType();
-        if ($contentType === null || $event->getMethod() !== 'POST') {
+        if ($contentType === null || ! self::canHaveFormData($event)) {
             return [[], null];
         }
 
@@ -132,6 +132,31 @@ final class Psr7Bridge
             // PHP ignores these instead of failing the request, so we do the same
             return [[], null];
         }
+    }
+
+    private static function canHaveFormData(HttpRequestEvent $event): bool
+    {
+        if ($event->getMethod() === 'POST') {
+            return true;
+        }
+
+        // PHP does not parse the body of PUT and PATCH requests, but PSR-7 lets us do it
+        if (! in_array($event->getMethod(), ['PUT', 'PATCH'], true)) {
+            return false;
+        }
+
+        // HttpRequestEvent defaults to a form content type when the header is missing.
+        // The body of PUT and PATCH requests is often not a form (e.g. a raw file), so we need the actual header.
+        $rawEvent = $event->toArray();
+        $headers = array_change_key_case($rawEvent['multiValueHeaders'] ?? $rawEvent['headers'] ?? [], CASE_LOWER);
+
+        if (! isset($headers['content-type'])) {
+            return false;
+        }
+
+        $mediaType = rtrim(explode(';', (string) $event->getContentType())[0]);
+
+        return in_array($mediaType, ['application/x-www-form-urlencoded', 'multipart/form-data'], true);
     }
 
     /**
