@@ -158,6 +158,7 @@ With both files in the project, the `bref` commands use `bref.php`. **Before `br
 
 - Database created in Bref Cloud: `useDatabase()` uses the `<name>_<environment>` database on the server, with `_` instead of `-`: `my_app_prod` for `my-app` in `prod`. If the application uses another name, set the `DB_*` variables and `vpc` instead.
 - Any other database: the `DB_*` variables, the password as a secret, and `vpc` if it is private.
+- `useDsqlDatabase()` creates a new empty Aurora DSQL database for each environment: do not use it for an application that already has a database.
 - `useDatabase()` runs the migrations on each deployment. Without it: `$app->beforeDeploy('migrate --force')` with Laravel, `$app->beforeDeploy('doctrine:migrations:migrate --no-interaction --allow-no-migration')` with Symfony.
 
 Check the file: `BREF_CLI_ENV=<environment> php bref.php` prints JSON.
