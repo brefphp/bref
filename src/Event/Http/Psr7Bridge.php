@@ -140,13 +140,14 @@ final class Psr7Bridge
             return true;
         }
 
-        // PHP does not parse the body of PUT and PATCH requests, but PSR-7 lets us do it
-        if (! in_array($event->getMethod(), ['PUT', 'PATCH'], true)) {
+        // PHP only fills $_POST and $_FILES for POST requests, but PSR-7 lets us parse the body of other methods.
+        // These are the methods Symfony (and Laravel) parses on a traditional server.
+        if (! in_array($event->getMethod(), ['PUT', 'PATCH', 'DELETE', 'QUERY'], true)) {
             return false;
         }
 
         // HttpRequestEvent defaults to a form content type when the header is missing.
-        // The body of PUT and PATCH requests is often not a form (e.g. a raw file), so we need the actual header.
+        // The body of these requests is often not a form (e.g. a raw file), so we need the actual header.
         $rawEvent = $event->toArray();
         $headers = array_change_key_case($rawEvent['multiValueHeaders'] ?? $rawEvent['headers'] ?? [], CASE_LOWER);
 

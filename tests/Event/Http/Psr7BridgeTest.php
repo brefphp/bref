@@ -113,6 +113,8 @@ class Psr7BridgeTest extends CommonHttpTest
     /**
      * @testWith ["PUT"]
      *           ["PATCH"]
+     *           ["DELETE"]
+     *           ["QUERY"]
      */
     public function test form data is parsed for other methods with a body(string $method)
     {
@@ -129,6 +131,8 @@ class Psr7BridgeTest extends CommonHttpTest
     /**
      * @testWith ["PUT"]
      *           ["PATCH"]
+     *           ["DELETE"]
+     *           ["QUERY"]
      */
     public function test multipart fields and files are parsed for other methods with a body(string $method)
     {
@@ -149,6 +153,8 @@ class Psr7BridgeTest extends CommonHttpTest
     /**
      * @testWith ["PUT", null]
      *           ["PATCH", null]
+     *           ["DELETE", null]
+     *           ["QUERY", null]
      *           ["PUT", "application/json"]
      *           ["PUT", "multipart/mixed; boundary=testBoundary"]
      */
@@ -163,17 +169,6 @@ class Psr7BridgeTest extends CommonHttpTest
 
         self::assertNull($request->getParsedBody());
         self::assertSame($body, $request->getBody()->getContents());
-    }
-
-    public function test the body is not parsed for DELETE requests()
-    {
-        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
-            'httpMethod' => 'DELETE',
-            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
-            'body' => 'foo=bar',
-        ]), Context::fake());
-
-        self::assertNull($request->getParsedBody());
     }
 
     /**
