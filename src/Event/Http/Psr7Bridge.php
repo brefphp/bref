@@ -116,7 +116,8 @@ final class Psr7Bridge
 
         if (str_starts_with($contentType, 'application/x-www-form-urlencoded')) {
             $parsedBody = [];
-            parse_str($event->getBody(), $parsedBody);
+            // PHP keeps null bytes in $_POST, but parse_str() stops at the first one (and throws since PHP 8.6)
+            parse_str(str_replace("\0", '%00', $event->getBody()), $parsedBody);
             return [[], $parsedBody];
         }
 

@@ -172,6 +172,22 @@ class Psr7BridgeTest extends CommonHttpTest
     }
 
     /**
+     * @testWith ["POST"]
+     *           ["PUT"]
+     */
+    public function test null bytes in form data are kept like PHP does(string $method)
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => $method,
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'body' => "a=1&b=x\0y&c=2",
+        ]), Context::fake());
+
+        self::assertSame(['a' => '1', 'b' => "x\0y", 'c' => '2'], $request->getParsedBody());
+        self::assertSame("a=1&b=x\0y&c=2", $request->getBody()->getContents());
+    }
+
+    /**
      * @dataProvider provideMalformedMultipartBodies
      */
     public function test malformed multipart bodies are ignored like PHP does(string $contentType, string $body)
