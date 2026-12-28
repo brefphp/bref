@@ -196,7 +196,7 @@ It takes about 10 seconds, uploads nothing and changes nothing. In the JSON:
 
 ## 3. Keep what matters
 
-**A resource that `bref.php` also creates**: `reuseResources()`. Copy what the preview suggests. For the S3 buckets, the preview cannot know which one is which: `Storage` is the bucket with the files of the users, `Public` the one with the assets. **Never reuse a bucket with data as `Public`**: deployments delete the files that are not assets, and CloudFront makes them public. If in doubt, look at what the bucket contains.
+**A resource that `bref.php` also creates**: `reuseResources()`. Copy what the preview suggests. For the S3 buckets, the preview cannot know which one is which: `Storage` is the bucket with the private files of the application, `Public` the one with the assets. **Never reuse a bucket with data as `Public`**: deployments delete the files that are not assets, and CloudFront makes them public. If in doubt, look at what the bucket contains.
 
 ```php
 // Keep these lines: without them, the next deployment creates new resources, e.g. an empty bucket
@@ -211,7 +211,9 @@ Do not reuse the queues of Lift: their names are not those of `bref.php`, so Clo
 
 The lines of `reuseResources()` stay in `bref.php`: removing one later deletes the resource, or leaves it unused. Copy the comment too, and make sure that every branch that is deployed has these lines. They apply to every environment first deployed with `serverless.yml`, and to new ones. If an environment was created with `bref.php` before these lines existed, leave it out with a condition: `if (Cloud::environment() !== 'preview') { $app->reuseResources([...]); }`.
 
-**The policy of a bucket**, e.g. the one that makes files public: it is deleted even when its bucket is reused or stays in AWS, and the files answer 403. Copy its definition to `cloudformation.yml` like the resources below. Not the one of the bucket reused as `Public`: a bucket has a single policy, and Bref Cloud creates that one.
+**The policy of a bucket**, e.g. the one that makes files public: it is deleted even when its bucket stays in AWS, and the files answer 403. Copy its definition to `cloudformation.yml` like the resources below. Not the one of the bucket reused as `Public`: a bucket has a single policy, and Bref Cloud creates that one.
+
+**A bucket with public files**: do not reuse it as `Storage`, which blocks public access: its files would answer 403, even with their policy. Copy the bucket and its policy to `cloudformation.yml`, and give its name to the application in another variable than `AWS_BUCKET`, which is the name of `Storage`, with `allow()` to access it.
 
 **A resource that `bref.php` does not create** (DynamoDB table, SNS topic, VPC, Elastic IP, database…): copy its definition from the preview to `cloudformation.yml`, **with the same logical ID**, and add the file:
 
