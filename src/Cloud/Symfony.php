@@ -13,6 +13,8 @@ class Symfony extends App
     /** @var string[] */
     public array $patterns = [
         '**',
+        '!.DS_Store',
+        '!**/.DS_Store',
         '!.idea/**',
         '!.git/**',
         '!.serverless/**',
