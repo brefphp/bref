@@ -69,6 +69,7 @@ abstract class App
         public array $web,
         public array $permissions,
         public array $vpc,
+        public ?int $logRetentionDays,
     ) {
         // Ensures the root path is never empty
         if (empty($this->rootPath)) {
@@ -264,6 +265,7 @@ abstract class App
     {
         $optionals = [
             'architecture' => $this->architecture,
+            'logRetentionDays' => $this->logRetentionDays,
             'web' => $this->web,
             'queues' => $this->queues,
             'functions' => $this->functions,
@@ -321,11 +323,12 @@ abstract class App
         // - PHP files
         // - symlinks (e.g. public/storage)
         // - .htaccess
+        // - .DS_Store (created by macOS)
         // - hot (created by the Vite development server)
         $fileList = scandir($assetsPath);
         $fileList = array_filter(
             $fileList,
-            fn ($file) => ! in_array($file, ['.', '..', '.htaccess', 'hot'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
+            fn ($file) => ! in_array($file, ['.', '..', '.htaccess', '.DS_Store', 'hot'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
         );
         if (empty($fileList)) {
             return $config;
@@ -333,11 +336,13 @@ abstract class App
 
         $config['assets'] = Cloud::package($assetsPath, [
             '**',
-            // `*` and `.htaccess` only match at the root of the directory
+            // Without `**/`, these patterns only match at the root of the directory
             '!*.php',
             '!**/*.php',
             '!.htaccess',
             '!**/.htaccess',
+            '!.DS_Store',
+            '!**/.DS_Store',
             '!hot',
             // Ignore the public storage symlink
             '!storage',

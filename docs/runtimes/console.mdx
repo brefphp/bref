@@ -106,6 +106,8 @@ To manually run a console command on AWS Lambda, run the following command on yo
         # ...
         ```
 
+        A shell runs the string on Lambda: to pass a `$` to the command, see [`bref command`](../cloud-cli.mdx#bref-command).
+
         The `bref command` command can be used to run CLI commands in Lambda from your machine, but can also be used in CI/CD to run DB migrations for example.
 
         `bref command` displays the output of the command while it runs, and waits for it to finish.

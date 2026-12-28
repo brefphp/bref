@@ -67,6 +67,7 @@ All the options are described in the PHPDoc of `App.php`, `Laravel.php` and `Sym
 | `storage` construct | created automatically (`Storage`) |
 | `server-side-website` construct | created automatically (`Cdn`, `Public`), see "Assets" below |
 | `domain`, `certificate` of the website | `domain([...])` with **every** domain: a missing one is removed from the distribution. The domains differ per environment: `if (Cloud::environment() === 'prod') { $app->domain([...]); }`. The preview does not see that a domain belongs to another environment |
+| `provider.logRetentionInDays` | `logRetentionDays`, at most `3653` (10 years). Without it in `serverless.yml`, the logs are kept forever: `bref.php` keeps 90 days by default, and the first deployment deletes the older logs. Ask the user how long to keep them |
 | `provider.environment` | `variables`, without those that Bref Cloud sets, and without `${...}`. `bref.php` adds others to check (all below) |
 | `${ssm:...}`, `bref-ssm:...` | secrets, see below |
 | `provider.iam` statements | `allow()`. Not needed for the storage bucket and the queues |
@@ -76,7 +77,7 @@ All the options are described in the PHPDoc of `App.php`, `Laravel.php` and `Sym
 | `resources`, other constructs, plugins | step 3 |
 | `package.patterns` | `patterns`, only what the defaults do not exclude |
 
-Keep the `memorySize` and the `timeout` of each function (`provider` ones included): the defaults are not the same. Also `ephemeralStorageSize` → `tmp`, and `reservedConcurrency` of the web function → `maxInstances` in `web`. The preview does not compare the functions that are created again.
+Keep the `memorySize` and the `timeout` of each function (`provider` ones included): the defaults are not the same. The `timeout` is at most 58 seconds for `web`, and 1800 for the others. Also `ephemeralStorageSize` → `tmp`, and `reservedConcurrency` of the web function → `maxInstances` in `web`. The preview does not compare the functions that are created again.
 
 ### `${...}` variables
 
@@ -91,7 +92,8 @@ Remove these ones from the variables, and keep the others, e.g. `BREF_BINARY_RES
 - `AWS_BUCKET`, `BREF_STACK_NAME`, `BREF_RUNTIME`
 - Laravel with `addQueue()`: `QUEUE_CONNECTION`, `SQS_PREFIX`, `SQS_SUFFIX`, `SQS_QUEUE`, `BREF_QUEUE_TRIES`, `BREF_QUEUE_BACKOFF`
 - Laravel with `useWebsockets()`: `BROADCAST_CONNECTION`, `BREF_WEBSOCKET_API_ID`, `BREF_WEBSOCKET_STAGE`, `BREF_WEBSOCKET_STORE`, `BREF_WEBSOCKET_DYNAMODB_TABLE`
-- With `useDatabase()`: `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` (Laravel) or `DATABASE_URL` (Symfony). If one of them is a secret at `/<name>/<environment>/`, it is refused too: `serverless.yml` still reads it, so ask the user before deleting it
+- With `useDatabase()`, except Aurora DSQL: `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` (Laravel) or `DATABASE_URL` (Symfony). If one of them is a secret at `/<name>/<environment>/`, it is refused too: `serverless.yml` still reads it, so ask the user before deleting it
+- With an Aurora DSQL database (`useDsqlDatabase()` or `useDatabase()`): `DB_CONNECTION`, `DB_HOST` and `DB_USERNAME`
 - Symfony with `addQueue()`: `MESSENGER_TRANSPORT_DSN` for the first queue, `MESSENGER_TRANSPORT_DSN_<QUEUE>` for the others
 
 ### The `.env` file
@@ -156,10 +158,14 @@ With both files in the project, the `bref` commands use `bref.php`. **Before `br
 
 ### Database
 
-- Database created in Bref Cloud: `useDatabase()` uses the `<name>_<environment>` database on the server, with `_` instead of `-`: `my_app_prod` for `my-app` in `prod`. If the application uses another name, set the `DB_*` variables and `vpc` instead.
+- Database created in Bref Cloud, except Aurora DSQL: `useDatabase()` uses the `<name>_<environment>` database on the server, with `_` instead of `-`: `my_app_prod` for `my-app` in `prod`. If the application uses another name, set the `DB_*` variables and `vpc` instead.
 - Any other database: the `DB_*` variables, the password as a secret, and `vpc` if it is private.
-- `useDsqlDatabase()` creates a new empty Aurora DSQL database for each environment: do not use it for an application that already has a database.
-- `useDatabase()` runs the migrations on each deployment. Without it: `$app->beforeDeploy('migrate --force')` with Laravel, `$app->beforeDeploy('doctrine:migrations:migrate --no-interaction --allow-no-migration')` with Symfony.
+- Aurora DSQL (Laravel only, with `bref/laravel-dsql`):
+  - Database of Bref Cloud named `<name>-<environment>`, in the same AWS account and region: `useDsqlDatabase()` uses it, with its data.
+  - Database of Bref Cloud with another name: `useDatabase('<its name>')`.
+  - Cluster that is not in Bref Cloud: the `DB_*` variables, and `allow('dsql:DbConnectAdmin', '<ARN of the cluster>')`. If it is in the stack, keep it like the other resources (step 3).
+  - Otherwise `useDsqlDatabase()` creates an empty database: never for an application that already has data. The preview says whether the database exists.
+- `useDatabase()` and `useDsqlDatabase()` run the migrations on each deployment. Without it: `$app->beforeDeploy('migrate --force')` with Laravel, `$app->beforeDeploy('doctrine:migrations:migrate --no-interaction --allow-no-migration')` with Symfony.
 
 Check the file: `BREF_CLI_ENV=<environment> php bref.php` prints JSON.
 
@@ -178,11 +184,12 @@ It takes about 10 seconds, uploads nothing and changes nothing. In the JSON:
 | `deleted` | deleted, with their data. With `snapshot: true`, AWS keeps a final snapshot, but the database itself is deleted |
 | `kept` | leave the stack, stay in AWS. **The new application does not use them any more** |
 | `replaced` | deleted and created again, **empty** (`snapshot: true`: like in `deleted`). With `retained: true`, the previous one stays in AWS outside of the stack, but the application uses the new one, empty too |
-| `updated` | updated in place. **With `mayBeReplaced: true`, CloudFormation may replace it like those of `replaced`**, it only decides during the deployment |
+| `updated` | updated in place. The numbers have their values, e.g. `RetentionInDays: 365 → 90`. **With `mayBeReplaced: true`, CloudFormation may replace it like those of `replaced`**, it only decides during the deployment |
 | `created` | new resources, for information |
 | `otherDeletions` | the number of small resources that are deleted, by type: roles, permissions, API routes, SNS subscriptions… |
 | `otherChanges` | the same for those that are created, updated or replaced |
 | `missingSecretKeys` | `APP_KEY` or `APP_SECRET` would be generated: create the secret with the current value first |
+| `dsqlDatabase` | the database of `useDsqlDatabase()`. **With `exists: false`, it would be created empty** |
 | `reuseResources` | to add to `bref.php` as it is |
 | `reuseCandidates` | to choose, step 3 |
 | `cloudFormation` | the definitions to copy, step 3 |
@@ -203,6 +210,8 @@ $app->reuseResources([
 Do not reuse the queues of Lift: their names are not those of `bref.php`, so CloudFormation would replace them, with their messages.
 
 The lines of `reuseResources()` stay in `bref.php`: removing one later deletes the resource, or leaves it unused. Copy the comment too, and make sure that every branch that is deployed has these lines. They apply to every environment first deployed with `serverless.yml`, and to new ones. If an environment was created with `bref.php` before these lines existed, leave it out with a condition: `if (Cloud::environment() !== 'preview') { $app->reuseResources([...]); }`.
+
+**The policy of a bucket**, e.g. the one that makes files public: it is deleted even when its bucket is reused or stays in AWS, and the files answer 403. Copy its definition to `cloudformation.yml` like the resources below. Not the one of the bucket reused as `Public`: a bucket has a single policy, and Bref Cloud creates that one.
 
 **A resource that `bref.php` does not create** (DynamoDB table, SNS topic, VPC, Elastic IP, database…): copy its definition from the preview to `cloudformation.yml`, **with the same logical ID**, and add the file:
 
@@ -225,7 +234,7 @@ $app->addCloudFormation('cloudformation.yml');
 
 Repeat steps 2 and 3 until `problems` and `missingSecretKeys` are empty, and `deleted`, `replaced` and `kept` only contain what is meant to go. `ServerlessDeploymentBucket` in `kept` is normal.
 
-`otherDeletions` has no names: compare its types with `resources` in `serverless.yml`. An IAM role or an SNS subscription that was defined there has to be copied to `cloudformation.yml` too.
+`otherDeletions` has no names: compare its types with `resources` in `serverless.yml`. An IAM role, an SNS subscription or the policy of a queue or a topic that was defined there has to be copied to `cloudformation.yml` too.
 
 In `updated`, look at every resource with `mayBeReplaced: true` that has data or an address: the reused bucket and distribution, a table, a database, an IP. Find why the property in `properties` changes, and set it back to its deployed value.
 

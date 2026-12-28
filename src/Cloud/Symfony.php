@@ -53,16 +53,17 @@ class Symfony extends App
     private array $crons = [];
 
     /**
-     * @param string                                                                       $php          The PHP version to use, e.g. '8.5'.
-     * @param string|null                                                                  $region       The AWS region to deploy to, e.g. 'eu-west-3'. Defaults to us-east-1.
-     * @param string[]                                                                     $patterns     Path patterns to include or exclude from the deployment.
-     * @param string                                                                       $assets       The directory of the public files, relative to `rootPath`. It must exist.
-     * @param array<string, mixed>                                                         $variables    Environment variables to set in the Lambda.
-     * @param 'arm'|'x86'|null                                                             $architecture The architecture of all the functions. Defaults to ARM.
-     * @param array{memory?: int, timeout?: int, tmp?: int, maxInstances?: int}            $web          Settings of the function that serves HTTP requests. `tmp` is the size of `/tmp` in MB, `maxInstances` the maximum number of requests that run at the same time.
-     * @param array{memory?: int, timeout?: int, tmp?: int}                                $console      Settings of the function that runs `bin/console` commands.
-     * @param list<array<string, mixed>>                                                   $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
-     * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>} $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
+     * @param string                                                                       $php              The PHP version to use, e.g. '8.5'.
+     * @param string|null                                                                  $region           The AWS region to deploy to, e.g. 'eu-west-3'. Defaults to us-east-1.
+     * @param string[]                                                                     $patterns         Path patterns to include or exclude from the deployment.
+     * @param string                                                                       $assets           The directory of the public files, relative to `rootPath`. It must exist.
+     * @param array<string, mixed>                                                         $variables        Environment variables to set in the Lambda.
+     * @param 'arm'|'x86'|null                                                             $architecture     The architecture of all the functions. Defaults to ARM.
+     * @param array{memory?: int, timeout?: int, tmp?: int, maxInstances?: int}            $web              Settings of the function that serves HTTP requests. `timeout` is in seconds, 28 by default, at most 58. `tmp` is the size of `/tmp` in MB, `maxInstances` the maximum number of requests that run at the same time.
+     * @param array{memory?: int, timeout?: int, tmp?: int}                                $console          Settings of the function that runs `bin/console` commands. `timeout` is in seconds, 600 by default, at most 1800.
+     * @param list<array<string, mixed>>                                                   $permissions      IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
+     * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>} $vpc              Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
+     * @param int|null                                                                     $logRetentionDays How long CloudWatch keeps the logs, in days: one of the values it allows, e.g. 30 or 365. 90 by default, at most 3653. Reducing it deletes the older logs.
      */
     public function __construct(
         string $name,
@@ -77,6 +78,7 @@ class Symfony extends App
         public array $console = [],
         array $permissions = [],
         array $vpc = [],
+        ?int $logRetentionDays = null,
     ) {
         if (! class_exists(BrefKernel::class)) {
             throw new RuntimeException('Symfony applications need the Symfony bridge of Bref: composer require bref/symfony-bridge');
@@ -93,7 +95,7 @@ class Symfony extends App
         // The directories themselves must be included for the last pattern to apply
         array_push($this->patterns, 'var/cache', "var/cache/$appEnv", "var/cache/$appEnv/**");
 
-        parent::__construct($name, $php, $region, $rootPath, $patterns, $assets, $variables, $architecture, $web, $permissions, $vpc);
+        parent::__construct($name, $php, $region, $rootPath, $patterns, $assets, $variables, $architecture, $web, $permissions, $vpc, $logRetentionDays);
     }
 
     /**
