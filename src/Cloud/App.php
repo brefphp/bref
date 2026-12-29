@@ -69,6 +69,7 @@ abstract class App
         public array $web,
         public array $permissions,
         public array $vpc,
+        public ?int $logRetentionDays,
     ) {
         // Ensures the root path is never empty
         if (empty($this->rootPath)) {
@@ -264,6 +265,7 @@ abstract class App
     {
         $optionals = [
             'architecture' => $this->architecture,
+            'logRetentionDays' => $this->logRetentionDays,
             'web' => $this->web,
             'queues' => $this->queues,
             'functions' => $this->functions,

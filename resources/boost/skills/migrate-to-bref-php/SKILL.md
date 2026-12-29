@@ -67,6 +67,7 @@ All the options are described in the PHPDoc of `App.php`, `Laravel.php` and `Sym
 | `storage` construct | created automatically (`Storage`) |
 | `server-side-website` construct | created automatically (`Cdn`, `Public`), see "Assets" below |
 | `domain`, `certificate` of the website | `domain([...])` with **every** domain: a missing one is removed from the distribution. The domains differ per environment: `if (Cloud::environment() === 'prod') { $app->domain([...]); }`. The preview does not see that a domain belongs to another environment |
+| `provider.logRetentionInDays` | `logRetentionDays`, at most `3653` (10 years). Without it in `serverless.yml`, the logs are kept forever: `bref.php` keeps 90 days by default, and the first deployment deletes the older logs. Ask the user how long to keep them |
 | `provider.environment` | `variables`, without those that Bref Cloud sets, and without `${...}`. `bref.php` adds others to check (all below) |
 | `${ssm:...}`, `bref-ssm:...` | secrets, see below |
 | `provider.iam` statements | `allow()`. Not needed for the storage bucket and the queues |
@@ -178,7 +179,7 @@ It takes about 10 seconds, uploads nothing and changes nothing. In the JSON:
 | `deleted` | deleted, with their data. With `snapshot: true`, AWS keeps a final snapshot, but the database itself is deleted |
 | `kept` | leave the stack, stay in AWS. **The new application does not use them any more** |
 | `replaced` | deleted and created again, **empty** (`snapshot: true`: like in `deleted`). With `retained: true`, the previous one stays in AWS outside of the stack, but the application uses the new one, empty too |
-| `updated` | updated in place. **With `mayBeReplaced: true`, CloudFormation may replace it like those of `replaced`**, it only decides during the deployment |
+| `updated` | updated in place. Some properties have their values, e.g. `RetentionInDays: 365 → 90`. **With `mayBeReplaced: true`, CloudFormation may replace it like those of `replaced`**, it only decides during the deployment |
 | `created` | new resources, for information |
 | `otherDeletions` | the number of small resources that are deleted, by type: roles, permissions, API routes, SNS subscriptions… |
 | `otherChanges` | the same for those that are created, updated or replaced |
