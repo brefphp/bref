@@ -92,7 +92,8 @@ Remove these ones from the variables, and keep the others, e.g. `BREF_BINARY_RES
 - `AWS_BUCKET`, `BREF_STACK_NAME`, `BREF_RUNTIME`
 - Laravel with `addQueue()`: `QUEUE_CONNECTION`, `SQS_PREFIX`, `SQS_SUFFIX`, `SQS_QUEUE`, `BREF_QUEUE_TRIES`, `BREF_QUEUE_BACKOFF`
 - Laravel with `useWebsockets()`: `BROADCAST_CONNECTION`, `BREF_WEBSOCKET_API_ID`, `BREF_WEBSOCKET_STAGE`, `BREF_WEBSOCKET_STORE`, `BREF_WEBSOCKET_DYNAMODB_TABLE`
-- With `useDatabase()`: `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` (Laravel) or `DATABASE_URL` (Symfony). If one of them is a secret at `/<name>/<environment>/`, it is refused too: `serverless.yml` still reads it, so ask the user before deleting it
+- With `useDatabase()`, except Aurora DSQL: `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` (Laravel) or `DATABASE_URL` (Symfony). If one of them is a secret at `/<name>/<environment>/`, it is refused too: `serverless.yml` still reads it, so ask the user before deleting it
+- With an Aurora DSQL database (`useDsqlDatabase()` or `useDatabase()`): `DB_CONNECTION`, `DB_HOST` and `DB_USERNAME`
 - Symfony with `addQueue()`: `MESSENGER_TRANSPORT_DSN` for the first queue, `MESSENGER_TRANSPORT_DSN_<QUEUE>` for the others
 
 ### The `.env` file
@@ -157,10 +158,14 @@ With both files in the project, the `bref` commands use `bref.php`. **Before `br
 
 ### Database
 
-- Database created in Bref Cloud: `useDatabase()` uses the `<name>_<environment>` database on the server, with `_` instead of `-`: `my_app_prod` for `my-app` in `prod`. If the application uses another name, set the `DB_*` variables and `vpc` instead.
+- Database created in Bref Cloud, except Aurora DSQL: `useDatabase()` uses the `<name>_<environment>` database on the server, with `_` instead of `-`: `my_app_prod` for `my-app` in `prod`. If the application uses another name, set the `DB_*` variables and `vpc` instead.
 - Any other database: the `DB_*` variables, the password as a secret, and `vpc` if it is private.
-- `useDsqlDatabase()` creates a new empty Aurora DSQL database for each environment: do not use it for an application that already has a database.
-- `useDatabase()` runs the migrations on each deployment. Without it: `$app->beforeDeploy('migrate --force')` with Laravel, `$app->beforeDeploy('doctrine:migrations:migrate --no-interaction --allow-no-migration')` with Symfony.
+- Aurora DSQL (Laravel only, with `bref/laravel-dsql`):
+  - Database of Bref Cloud named `<name>-<environment>`, in the same AWS account and region: `useDsqlDatabase()` uses it, with its data.
+  - Database of Bref Cloud with another name: `useDatabase('<its name>')`.
+  - Cluster that is not in Bref Cloud: the `DB_*` variables, and `allow('dsql:DbConnectAdmin', '<ARN of the cluster>')`. If it is in the stack, keep it like the other resources (step 3).
+  - Otherwise `useDsqlDatabase()` creates an empty database: never for an application that already has data. The preview says whether the database exists.
+- `useDatabase()` and `useDsqlDatabase()` run the migrations on each deployment. Without it: `$app->beforeDeploy('migrate --force')` with Laravel, `$app->beforeDeploy('doctrine:migrations:migrate --no-interaction --allow-no-migration')` with Symfony.
 
 Check the file: `BREF_CLI_ENV=<environment> php bref.php` prints JSON.
 
@@ -184,6 +189,7 @@ It takes about 10 seconds, uploads nothing and changes nothing. In the JSON:
 | `otherDeletions` | the number of small resources that are deleted, by type, which `bref.php` creates again if it needs them: permissions, API routes… |
 | `otherChanges` | the same for those that are created, updated or replaced |
 | `missingSecretKeys` | `APP_KEY` or `APP_SECRET` would be generated: create the secret with the current value first |
+| `dsqlDatabase` | the database of `useDsqlDatabase()`. **With `exists: false`, it would be created empty** |
 | `reuseResources` | to add to `bref.php` as it is |
 | `reuseCandidates` | to choose, step 3 |
 | `cloudFormation` | the definitions to copy, step 3 |
