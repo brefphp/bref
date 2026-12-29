@@ -48,6 +48,9 @@ abstract class App
     /** @var list<array<string, mixed>> */
     private array $functions = [];
 
+    /** @var array{publicPath?: string} */
+    private array $storage = [];
+
     /** The Dockerfile of `useDockerfile()`, as an absolute path. */
     private ?string $dockerfile = null;
 
@@ -95,6 +98,20 @@ abstract class App
         if ($certificate !== null) {
             $this->domain['certificate'] = $certificate;
         }
+
+        return $this;
+    }
+
+    /**
+     * Configure the S3 bucket that stores the files of the application, e.g. `->storage(publicPath: 'public')`.
+     * Without it, all the files are private.
+     *
+     * @param string $publicPath A directory of the bucket whose files anyone can read, e.g. `public`. Bref Cloud sets `AWS_URL` to the URL of the bucket: with Laravel, `Storage::url('public/avatar.png')` returns the URL of the file.
+     */
+    public function storage(string $publicPath): static
+    {
+        // Bref Cloud validates it
+        $this->storage = ['publicPath' => $publicPath];
 
         return $this;
     }
@@ -267,6 +284,7 @@ abstract class App
             'architecture' => $this->architecture,
             'logRetentionDays' => $this->logRetentionDays,
             'web' => $this->web,
+            'storage' => $this->storage,
             'queues' => $this->queues,
             'functions' => $this->functions,
             'database' => $this->database,
