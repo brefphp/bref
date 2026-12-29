@@ -238,7 +238,8 @@ final class HttpRequestEvent implements LambdaEvent
     {
         $requestContext = $this->getRequestContext();
         $sourceIp = $requestContext['http']['sourceIp'] ?? $requestContext['identity']['sourceIp'] ?? null;
-        if (! is_string($sourceIp)) {
+        // The "Test" feature of the API Gateway console sends "test-invoke-source-ip"
+        if (! filter_var($sourceIp, FILTER_VALIDATE_IP)) {
             return null;
         }
 

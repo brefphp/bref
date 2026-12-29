@@ -437,6 +437,7 @@ class HttpRequestEventTest extends CommonHttpTest
         yield 'Function URL behind CloudFront, viewer address not forwarded' => [null, $url, $http($cloudFront), '1.2.3.4', $via];
 
         yield 'custom domain, forged CloudFront headers' => [$client, 'app.example.com', $rest($client), "1.2.3.4, $client", "$forgedVia, $forgedVia", '1.2.3.4:52827'];
+        yield 'test in the API Gateway console' => [null, $api, $rest('test-invoke-source-ip'), ''];
         yield 'load balancer' => [null, 'app.example.com', ['elb' => []], "1.2.3.4, $client"];
     }
 }
