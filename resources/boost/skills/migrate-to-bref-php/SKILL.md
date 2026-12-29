@@ -235,7 +235,7 @@ $app->addCloudFormation('cloudformation.yml');
 
 ## 4. Preview again
 
-Repeat steps 2 and 3 until `problems` and `missingSecretKeys` are empty, and `deleted`, `replaced` and `kept` only contain what is meant to go. `ServerlessDeploymentBucket` in `kept` is normal.
+Repeat steps 2 and 3 until `problems` and `missingSecretKeys` are empty, and `deleted`, `replaced` and `kept` only contain what is meant to go. `ServerlessDeploymentBucket` in `deleted` is normal: it only contains the code deployed by the Serverless Framework, and Bref Cloud deletes it at the end of the deployment.
 
 Look at each type of `deleted`, not only at the databases and the buckets: an IAM role, an SNS subscription, an alarm or an SES configuration that the application still needs has to be copied to `cloudformation.yml` too.
 
@@ -271,4 +271,4 @@ Then deploy this environment with `bref deploy` in the CI, without `--force` and
 Once every environment is migrated:
 
 - Delete `serverless.yml`, and the `serverless-lift` and `osls` packages if nothing else uses them.
-- The bucket named `<stack>-serverlessdeploymentbucket-…` is no longer used: the user can empty it and delete it in the AWS console.
+- If a bucket named `<stack>-serverlessdeploymentbucket-…` is still there, e.g. because the first deployment failed after the CloudFormation update, it is no longer used: the user can empty it and delete it in the AWS console.
