@@ -79,6 +79,7 @@ class SymfonyTest extends BrefPhpTestCase
                 logRetentionDays: 30,
             );
             $app->domain('example.com')
+                ->storage(publicPath: 'public')
                 ->allow('ses:SendEmail')
                 ->beforeDeploy('app:index');
             PHP);
@@ -89,6 +90,7 @@ class SymfonyTest extends BrefPhpTestCase
         self::assertSame(['timeout' => 300], $app['console']);
         self::assertSame(30, $app['logRetentionDays']);
         self::assertSame(['names' => ['example.com']], $app['domain']);
+        self::assertSame(['publicPath' => 'public'], $app['storage']);
         self::assertSame([['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']], $app['permissions']);
         self::assertSame(['app:index'], $app['beforeDeploy']);
     }
