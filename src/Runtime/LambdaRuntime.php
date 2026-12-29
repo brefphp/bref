@@ -458,6 +458,7 @@ final class LambdaRuntime
         $errorFormatted = [
             'errorType' => get_class($error),
             'errorMessage' => $error->getMessage(),
+            'errorLocation' => ['file' => $error->getFile(), 'line' => $error->getLine()],
             'stack' => $stackTraceAsArray,
         ];
 
@@ -469,6 +470,7 @@ final class LambdaRuntime
                 $previousErrors[] = [
                     'errorType' => get_class($previousError),
                     'errorMessage' => $previousError->getMessage(),
+                    'errorLocation' => ['file' => $previousError->getFile(), 'line' => $previousError->getLine()],
                     'stack' => explode(PHP_EOL, $previousError->getTraceAsString()),
                 ];
             } while ($previousError->getPrevious() !== null);

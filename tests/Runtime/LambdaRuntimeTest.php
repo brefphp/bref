@@ -74,28 +74,42 @@ class LambdaRuntimeTest extends RuntimeTestCase
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
+        $errorLine = __LINE__ + 2;
         $output = $this->runtime->processNextEvent(function () {
             throw new RuntimeException('This is an exception');
         });
 
         $this->assertFalse($output);
         $this->assertInvocationErrorResult('RuntimeException', 'This is an exception');
-        $this->assertErrorInLogs('RuntimeException', 'This is an exception');
+        $this->assertErrorInLogs('RuntimeException', 'This is an exception', ['file' => __FILE__, 'line' => $errorLine]);
     }
 
     public function test nested exceptions in the handler result in an invocation error()
     {
         $this->givenAnEvent(['Hello' => 'world!']);
 
-        $this->runtime->processNextEvent(function () {
-            throw new RuntimeException('This is an exception', 0, new RuntimeException('The previous exception.', 0, new Exception('The original exception.')));
+        $originalLine = __LINE__ + 1;
+        $original = new Exception('The original exception.');
+        $previousLine = __LINE__ + 1;
+        $previous = new RuntimeException('The previous exception.', 0, $original);
+        $errorLine = __LINE__ + 2;
+        $this->runtime->processNextEvent(function () use ($previous) {
+            throw new RuntimeException('This is an exception', 0, $previous);
         });
 
         $this->assertInvocationErrorResult('RuntimeException', 'This is an exception');
-        $this->assertErrorInLogs('RuntimeException', 'This is an exception');
+        $this->assertErrorInLogs('RuntimeException', 'This is an exception', ['file' => __FILE__, 'line' => $errorLine]);
         $this->assertPreviousErrorsInLogs([
-            ['errorClass' => 'RuntimeException', 'errorMessage' => 'The previous exception.'],
-            ['errorClass' => 'Exception', 'errorMessage' => 'The original exception.'],
+            [
+                'errorClass' => 'RuntimeException',
+                'errorMessage' => 'The previous exception.',
+                'errorLocation' => ['file' => __FILE__, 'line' => $previousLine],
+            ],
+            [
+                'errorClass' => 'Exception',
+                'errorMessage' => 'The original exception.',
+                'errorLocation' => ['file' => __FILE__, 'line' => $originalLine],
+            ],
         ]);
     }
 
@@ -250,15 +264,22 @@ ERROR;
     {
         $this->givenAnEvent(['hello' => 'world!']);
 
-        $output = $this->runtime->processNextEvent(function () {
-            throw new RuntimeException("Invalid UTF-8: \xB1\x31", 0, new Exception("Previous: \xB1\x31"));
+        $previousLine = __LINE__ + 1;
+        $previous = new Exception("Previous: \xB1\x31");
+        $errorLine = __LINE__ + 2;
+        $output = $this->runtime->processNextEvent(function () use ($previous) {
+            throw new RuntimeException("Invalid UTF-8: \xB1\x31", 0, $previous);
         });
 
         $this->assertFalse($output);
         $this->assertInvocationErrorResult('RuntimeException', "Invalid UTF-8: \u{FFFD}1");
-        $this->assertErrorInLogs('RuntimeException', "Invalid UTF-8: \u{FFFD}1");
+        $this->assertErrorInLogs('RuntimeException', "Invalid UTF-8: \u{FFFD}1", ['file' => __FILE__, 'line' => $errorLine]);
         $this->assertPreviousErrorsInLogs([
-            ['errorClass' => 'Exception', 'errorMessage' => "Previous: \u{FFFD}1"],
+            [
+                'errorClass' => 'Exception',
+                'errorMessage' => "Previous: \u{FFFD}1",
+                'errorLocation' => ['file' => __FILE__, 'line' => $previousLine],
+            ],
         ]);
     }
 
@@ -430,6 +451,7 @@ ERROR;
 
     public function test a failure in afterInvoke after a failure does not crash the runtime()
     {
+        $afterInvokeErrorLine = __LINE__ + 4;
         Bref::events()->subscribe(new class extends BrefEventSubscriber {
             public function afterInvoke(mixed ...$params): void
             {
@@ -438,14 +460,23 @@ ERROR;
         });
 
         $this->givenAnEvent([]);
+        $invocationErrorLine = __LINE__ + 1;
         $output = $this->runtime->processNextEvent(fn () => throw new Exception('Invocation error'));
 
         $this->assertFalse($output);
         // The error response was already sent, it contains the handler error
         $this->assertInvocationErrorResult('Exception', 'Invocation error');
         // The logs should contain both the handler error and the afterInvoke error
-        $this->assertStringContainsString('Invoke Error	{"errorType":"Exception","errorMessage":"Invocation error","stack":', $this->output());
-        $this->assertStringContainsString('Invoke Error	{"errorType":"Exception","errorMessage":"This is an exception in afterInvoke","stack":', $this->output());
+        $invocationErrorLocation = json_encode(['file' => __FILE__, 'line' => $invocationErrorLine], JSON_THROW_ON_ERROR);
+        $afterInvokeErrorLocation = json_encode(['file' => __FILE__, 'line' => $afterInvokeErrorLine], JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString(
+            'Invoke Error	{"errorType":"Exception","errorMessage":"Invocation error","errorLocation":' . $invocationErrorLocation . ',"stack":',
+            $this->output(),
+        );
+        $this->assertStringContainsString(
+            'Invoke Error	{"errorType":"Exception","errorMessage":"This is an exception in afterInvoke","errorLocation":' . $afterInvokeErrorLocation . ',"stack":',
+            $this->output(),
+        );
     }
 
     public function test request id env variables()
