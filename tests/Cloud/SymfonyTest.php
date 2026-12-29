@@ -22,6 +22,8 @@ class SymfonyTest extends BrefPhpTestCase
                 'path' => realpath($this->appDir),
                 'patterns' => [
                     '**',
+                    '!.DS_Store',
+                    '!**/.DS_Store',
                     '!.idea/**',
                     '!.git/**',
                     '!.serverless/**',
@@ -56,7 +58,7 @@ class SymfonyTest extends BrefPhpTestCase
             ],
             'assets' => [
                 'path' => realpath($this->appDir . '/public'),
-                'patterns' => ['**', '!*.php', '!**/*.php', '!.htaccess', '!**/.htaccess', '!hot', '!storage'],
+                'patterns' => ['**', '!*.php', '!**/*.php', '!.htaccess', '!**/.htaccess', '!.DS_Store', '!**/.DS_Store', '!hot', '!storage'],
             ],
             'routing' => [
                 'robots.txt' => '/robots.txt',

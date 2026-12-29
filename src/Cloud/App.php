@@ -321,11 +321,12 @@ abstract class App
         // - PHP files
         // - symlinks (e.g. public/storage)
         // - .htaccess
+        // - .DS_Store (created by macOS)
         // - hot (created by the Vite development server)
         $fileList = scandir($assetsPath);
         $fileList = array_filter(
             $fileList,
-            fn ($file) => ! in_array($file, ['.', '..', '.htaccess', 'hot'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
+            fn ($file) => ! in_array($file, ['.', '..', '.htaccess', '.DS_Store', 'hot'], true) && ! preg_match('/\.php$/', $file) && ! is_link($assetsPath . '/' . $file),
         );
         if (empty($fileList)) {
             return $config;
@@ -333,11 +334,13 @@ abstract class App
 
         $config['assets'] = Cloud::package($assetsPath, [
             '**',
-            // `*` and `.htaccess` only match at the root of the directory
+            // Without `**/`, these patterns only match at the root of the directory
             '!*.php',
             '!**/*.php',
             '!.htaccess',
             '!**/.htaccess',
+            '!.DS_Store',
+            '!**/.DS_Store',
             '!hot',
             // Ignore the public storage symlink
             '!storage',

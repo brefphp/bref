@@ -20,6 +20,8 @@ class LaravelTest extends BrefPhpTestCase
                 'path' => realpath($this->appDir),
                 'patterns' => [
                     '**',
+                    '!.DS_Store',
+                    '!**/.DS_Store',
                     '!.idea/**',
                     '!.git/**',
                     '!.serverless/**',
@@ -57,7 +59,7 @@ class LaravelTest extends BrefPhpTestCase
             'healthChecks' => false,
             'assets' => [
                 'path' => realpath($this->appDir . '/public'),
-                'patterns' => ['**', '!*.php', '!**/*.php', '!.htaccess', '!**/.htaccess', '!hot', '!storage'],
+                'patterns' => ['**', '!*.php', '!**/*.php', '!.htaccess', '!**/.htaccess', '!.DS_Store', '!**/.DS_Store', '!hot', '!storage'],
             ],
             'routing' => [
                 'robots.txt' => '/robots.txt',
@@ -181,6 +183,8 @@ class LaravelTest extends BrefPhpTestCase
     public function test the public files are served by the CDN()
     {
         $this->createFile('public/.htaccess', '');
+        $this->createFile('public/.DS_Store', '');
+        $this->createFile('public/.well-known/security.txt', '');
         $this->createFile('public/hot', 'http://localhost:5173');
         $this->createFile('public/favicon.ico', '');
         $this->createFile('public/build/manifest.json', '{}');
@@ -194,8 +198,9 @@ class LaravelTest extends BrefPhpTestCase
             new Laravel(name: 'website', php: '8.5');
             PHP);
 
-        // PHP files, .htaccess, the hot file of Vite and symlinks are not public files
+        // PHP files, .htaccess, .DS_Store, the hot file of Vite and symlinks are not public files
         self::assertSame([
+            '.well-known/*' => '/.well-known',
             'build/*' => '/build',
             'favicon.ico' => '/favicon.ico',
             'robots.txt' => '/robots.txt',
