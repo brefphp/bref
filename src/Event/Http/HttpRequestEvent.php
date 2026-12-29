@@ -226,6 +226,63 @@ final class HttpRequestEvent implements LambdaEvent
         return $this->event['requestContext']['identity']['sourceIp'] ?? '127.0.0.1';
     }
 
+    /**
+     * The IP address of the client, also behind CloudFront, unlike `getSourceIp()`.
+     *
+     * Clients can send their own X-Forwarded-For header, so its first address can't be trusted.
+     *
+     * @return string|null Null if it is unknown: behind a load balancer, or when a CloudFront distribution
+     *     calls a Function URL without forwarding the CloudFront-Viewer-Address header.
+     */
+    public function getClientIp(): ?string
+    {
+        $requestContext = $this->getRequestContext();
+        $sourceIp = $requestContext['http']['sourceIp'] ?? $requestContext['identity']['sourceIp'] ?? null;
+        if (! is_string($sourceIp)) {
+            return null;
+        }
+
+        // CloudFront distributions (e.g. created by Lift) call the application on its AWS domain.
+        // On any other domain, a client could pretend to be CloudFront.
+        $host = preg_replace('/:\d+$/', '', $this->getServerName());
+        $cloudFrontHops = substr_count($this->getHeaderLine('via'), '(CloudFront)');
+        $viewerAddress = $this->getHeaderLine('cloudfront-viewer-address');
+
+        // The source IP of API Gateway is the client, even behind CloudFront. But the one of Function URLs is CloudFront,
+        // and they drop the address that CloudFront adds to a forged X-Forwarded-For.
+        if ($cloudFrontHops > 0 && preg_match('/\.on\.aws$/iD', $host) === 1) {
+            // Format: "<ip>:<port>", also for IPv6
+            $viewerIp = preg_replace('/:\d+$/D', '', $viewerAddress);
+
+            return filter_var($viewerIp, FILTER_VALIDATE_IP) ? $viewerIp : null;
+        }
+
+        // Edge-optimized REST APIs have their own CloudFront: behind another one, the source IP is that other CloudFront.
+        // X-Forwarded-For is then "<sent by the client>, <client>, <source IP>, <CloudFront of the API>".
+        // They never receive CloudFront-Viewer-Address, unlike regional APIs behind CloudFront.
+        if (
+            $cloudFrontHops > 1
+            && $viewerAddress === ''
+            && isset($requestContext['identity'])
+            && preg_match('/\.amazonaws\.com$/iD', $host) === 1
+        ) {
+            $addresses = array_map('trim', explode(',', $this->getHeaderLine('x-forwarded-for')));
+            [$client, $previous, $last] = array_pad(array_slice($addresses, -3), 3, null);
+
+            // Regional APIs called directly always add the source IP last
+            if ($previous === $sourceIp && $last !== $sourceIp && filter_var($client, FILTER_VALIDATE_IP)) {
+                return $client;
+            }
+        }
+
+        return $sourceIp;
+    }
+
+    private function getHeaderLine(string $name): string
+    {
+        return implode(', ', $this->headers[$name] ?? []);
+    }
+
     private function rebuildQueryString(): string
     {
         if ($this->isFormatV2()) {

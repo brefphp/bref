@@ -83,3 +83,19 @@ Here is an example to retrieve it:
 ```php
 $requestContext = json_decode($_SERVER['LAMBDA_REQUEST_CONTEXT'], true);
 ```
+
+### Client IP address
+
+Bref exposes the IP address of the client in the `$_SERVER['BREF_CLIENT_IP']` variable, with and without CloudFront:
+
+```php
+$clientIp = $_SERVER['BREF_CLIENT_IP'] ?? null;
+```
+
+Do not use the first address of the `X-Forwarded-For` header instead: clients can choose its value.
+
+If you created your own CloudFront distribution in front of a Function URL or a REST API, forward the `CloudFront-Viewer-Address` header, for example with the `AllViewerExceptHostHeader` origin request policy. The [distribution created by Lift](../use-cases/websites.mdx) does it by default.
+
+On Function URLs and edge-optimized REST APIs, a client that calls the AWS domain directly instead of CloudFront can still choose this IP address.
+
+The variable is not set behind an Application Load Balancer.
