@@ -66,8 +66,8 @@ class Laravel extends App
      * @param string                                                                       $assets       The directory of the public files, relative to `rootPath`. It must exist.
      * @param array<string, mixed>                                                         $variables    Environment variables to set in the Lambda.
      * @param 'arm'|'x86'|null                                                             $architecture The architecture of all the functions. Defaults to ARM.
-     * @param array{memory?: int, timeout?: int, tmp?: int, maxInstances?: int}            $web          Settings of the function that serves HTTP requests. `tmp` is the size of `/tmp` in MB, `maxInstances` the maximum number of requests that run at the same time.
-     * @param array{memory?: int, timeout?: int, tmp?: int}                                $artisan      Settings of the function that runs the scheduler and commands.
+     * @param array{memory?: int, timeout?: int, tmp?: int, maxInstances?: int}            $web          Settings of the function that serves HTTP requests. `timeout` is in seconds, 28 by default, at most 58. `tmp` is the size of `/tmp` in MB, `maxInstances` the maximum number of requests that run at the same time.
+     * @param array{memory?: int, timeout?: int, tmp?: int}                                $artisan      Settings of the function that runs the scheduler and commands. `timeout` is in seconds, 600 by default, at most 1800.
      * @param list<array<string, mixed>>                                                   $permissions  IAM statements added to the role of the functions, e.g. `[['Effect' => 'Allow', 'Action' => 'ses:SendEmail', 'Resource' => '*']]`.
      * @param array{subnetIds?: list<string|array>, securityGroupIds?: list<string|array>} $vpc          Run the functions in existing subnets, e.g. `['subnetIds' => ['subnet-…'], 'securityGroupIds' => ['sg-…']]`, like `provider.vpc` in serverless.yml.
      * @param bool                                                                         $octane       Run the website with Laravel Octane instead of PHP-FPM.

@@ -76,7 +76,7 @@ All the options are described in the PHPDoc of `App.php`, `Laravel.php` and `Sym
 | `resources`, other constructs, plugins | step 3 |
 | `package.patterns` | `patterns`, only what the defaults do not exclude |
 
-Keep the `memorySize` and the `timeout` of each function (`provider` ones included): the defaults are not the same. Also `ephemeralStorageSize` → `tmp`, and `reservedConcurrency` of the web function → `maxInstances` in `web`. The preview does not compare the functions that are created again.
+Keep the `memorySize` and the `timeout` of each function (`provider` ones included): the defaults are not the same. The `timeout` is at most 58 seconds for `web`, and 1800 for the others. Also `ephemeralStorageSize` → `tmp`, and `reservedConcurrency` of the web function → `maxInstances` in `web`. The preview does not compare the functions that are created again.
 
 ### `${...}` variables
 
