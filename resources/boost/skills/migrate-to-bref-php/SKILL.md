@@ -64,7 +64,7 @@ All the options are described in the PHPDoc of `App.php`, `Laravel.php` and `Sym
 | `schedule` that runs `schedule:run` | Laravel: `scheduler: true` |
 | other `schedule` events of the console function | Laravel: move them to the scheduler of the application **before the migration**: add them to the scheduler, remove these events from `serverless.yml` (keep the `schedule:run` one, or add it), and deploy that everywhere with `serverless.yml`. Symfony: `addCron()` |
 | `queue` construct | `addQueue()`. The first one without a name if jobs do not use `onQueue()`. Keep its settings: `worker.memorySize` → `memory`, `worker.timeout` → `timeout`, `maxRetries` → `tries` (Laravel only: with Symfony, `retry_strategy.max_retries` of the transport in `messenger.yaml`, and a `failure_transport`), `maxConcurrency` → `maxInstances`, `fifo: true` → a name that ends with `.fifo`. There is no `batchSize`: jobs run one at a time |
-| `storage` construct | created automatically (`Storage`). With `publicPath`: `storage(publicPath: 'public')`, **the same path**, and remove `AWS_URL: ${construct:storage.publicUrl}` from the variables, Bref Cloud sets it |
+| `storage` construct | created automatically (`Storage`). With `publicPath`: `storage(publicPath: 'public')`, **the same path** without a slash at the start or the end, and remove `AWS_URL: ${construct:storage.publicUrl}` from the variables, Bref Cloud sets it |
 | `server-side-website` construct | created automatically (`Cdn`, `Public`), see "Assets" below |
 | `domain`, `certificate` of the website | `domain([...])` with **every** domain: a missing one is removed from the distribution. The domains differ per environment: `if (Cloud::environment() === 'prod') { $app->domain([...]); }`. The preview does not see that a domain belongs to another environment |
 | `provider.logRetentionInDays` | `logRetentionDays`, at most `3653` (10 years). Without it in `serverless.yml`, the logs are kept forever: `bref.php` keeps 90 days by default, and the first deployment deletes the older logs. Ask the user how long to keep them |
@@ -122,6 +122,7 @@ With Symfony, the `.env` files are still deployed, except `.env.local` and `.env
   - `FILESYSTEM_DISK`, `FILESYSTEM_CLOUD` and `FILESYSTEM_DRIVER` are `s3`.
   - `LOG_CHANNEL` is `stderr`, `APP_DEBUG` is `0`.
   - `APP_URL` is the URL of the first domain of `domain()`, else the one of CloudFront: links in emails and signed URLs use it. Without a domain, the web function does not get it: set it if the application reads `config('app.url')` during requests.
+- With `storage(publicPath: ...)`: `AWS_URL` is the URL of the bucket. Keep the current value if it is another one, e.g. a CDN.
 - Symfony: `APP_ENV` is `prod`, `APP_DEBUG` is `0`, and `SYMFONY_TRUSTED_PROXIES` and `SYMFONY_TRUSTED_HEADERS` trust CloudFront. `DEFAULT_URI` is the URL of the first domain of `domain()`, else the one of CloudFront (not in the web function without a domain).
 
 ### Triggers of the functions
@@ -213,7 +214,7 @@ The lines of `reuseResources()` stay in `bref.php`: removing one later deletes t
 
 **The policy of a bucket**, e.g. the one that makes files public: it is deleted even when its bucket stays in AWS, and the files answer 403. Copy its definition to `cloudformation.yml` like the resources below. Not the one of the bucket reused as `Public`, nor the one of the bucket reused as `Storage` with `storage(publicPath: ...)`: a bucket has a single policy, and Bref Cloud creates these ones.
 
-**A bucket with public files**: reused as `Storage`, its files answer 403, even with their policy, unless `storage(publicPath: ...)` makes them public. It makes a single directory public, like the `publicPath` of Lift. If the whole bucket is public (`publicPath: '*'` or `'/'`), or several directories, do not reuse it as `Storage`: copy the bucket and its policy to `cloudformation.yml`, and give its name to the application in another variable than `AWS_BUCKET`, which is the name of `Storage`, with `allow()` to access it.
+**A bucket with public files**: reused as `Storage`, its files answer 403, even with their policy, unless `storage(publicPath: ...)` makes them public. It makes a single directory public, like the `publicPath` of Lift. If the whole bucket is public (`publicPath: '*'`, `'/'` or empty), or several directories, do not reuse it as `Storage`: copy the bucket and its policy to `cloudformation.yml`, and give its name to the application in another variable than `AWS_BUCKET`, which is the name of `Storage`, with `allow()` to access it.
 
 **A resource that `bref.php` does not create** (DynamoDB table, SNS topic, VPC, Elastic IP, database…): copy its definition from the preview to `cloudformation.yml`, **with the same logical ID**, and add the file:
 
