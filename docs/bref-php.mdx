@@ -361,6 +361,8 @@ if (Cloud::environment() === 'prod') {
 2. Deploy. Bref Cloud finds the certificate.
 3. Point each domain at the "DNS target" that `bref info --env=prod` shows: with a `CNAME` record, or an `ALIAS` record for a root domain.
 
+A domain can only be on one CloudFront distribution. If it is already on the one of a `serverless.yml` deployment, keep that distribution with `reuseResources()`: the [preview](#preview) suggests how.
+
 The first domain becomes the `APP_URL` of the application (`DEFAULT_URI` with Symfony).
 
 ## Not supported yet
