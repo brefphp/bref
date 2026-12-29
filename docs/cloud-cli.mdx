@@ -139,6 +139,12 @@ Runs a console command (Artisan, Symfony Console…) in the deployed application
 bref command --env=prod "migrate --force"
 ```
 
+On Lambda, a shell runs this string: it interprets `$` once more, after the shell of your computer. To pass a `$` to the command, put its argument in single quotes, and escape the `$` for your own shell:
+
+```shell
+bref command --env=prod "tinker --execute='\$user = User::first(); echo \$user->email;'"
+```
+
 The `bref` CLI waits for the command to finish. It exits with an error code when the command fails, which stops a CI pipeline. See [CLI invocation](./runtimes/console.mdx#cli-invocation).
 
 Options: `--env`, `--config`, `--team`.
