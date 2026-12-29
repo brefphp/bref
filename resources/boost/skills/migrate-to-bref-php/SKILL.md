@@ -176,12 +176,12 @@ It takes about 10 seconds, uploads nothing and changes nothing. In the JSON:
 | Key | Meaning |
 | --- | --- |
 | `problems` | why the deployment would fail |
-| `deleted` | deleted, with their data. With `snapshot: true`, AWS keeps a final snapshot, but the database itself is deleted |
+| `deleted` | deleted, with their data. Also the IAM roles and policies, the SNS subscriptions, and the policies of queues, topics and buckets that `serverless.yml` defines. With `snapshot: true`, AWS keeps a final snapshot, but the database itself is deleted |
 | `kept` | leave the stack, stay in AWS. **The new application does not use them any more** |
 | `replaced` | deleted and created again, **empty** (`snapshot: true`: like in `deleted`). With `retained: true`, the previous one stays in AWS outside of the stack, but the application uses the new one, empty too |
 | `updated` | updated in place. Some properties have their values, e.g. `RetentionInDays: 365 → 90`. **With `mayBeReplaced: true`, CloudFormation may replace it like those of `replaced`**, it only decides during the deployment |
 | `created` | new resources, for information |
-| `otherDeletions` | the number of small resources that are deleted, by type: roles, permissions, API routes, SNS subscriptions… |
+| `otherDeletions` | the number of small resources that are deleted, by type, which `bref.php` creates again if it needs them: permissions, API routes… |
 | `otherChanges` | the same for those that are created, updated or replaced |
 | `missingSecretKeys` | `APP_KEY` or `APP_SECRET` would be generated: create the secret with the current value first |
 | `reuseResources` | to add to `bref.php` as it is |
@@ -230,7 +230,7 @@ $app->addCloudFormation('cloudformation.yml');
 
 Repeat steps 2 and 3 until `problems` and `missingSecretKeys` are empty, and `deleted`, `replaced` and `kept` only contain what is meant to go. `ServerlessDeploymentBucket` in `kept` is normal.
 
-`otherDeletions` has no names: compare its types with `resources` in `serverless.yml`. An IAM role, an SNS subscription or the policy of a queue or a topic that was defined there has to be copied to `cloudformation.yml` too.
+Look at each type of `deleted`, not only at the databases and the buckets: an IAM role, an SNS subscription, an alarm or an SES configuration that the application still needs has to be copied to `cloudformation.yml` too.
 
 In `updated`, look at every resource with `mayBeReplaced: true` that has data or an address: the reused bucket and distribution, a table, a database, an IP. Find why the property in `properties` changes, and set it back to its deployed value.
 
