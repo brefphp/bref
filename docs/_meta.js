@@ -59,6 +59,9 @@ export default {
   "cloud-existing-applications": {
     "title": "Existing applications"
   },
+  "cloud-mcp": {
+    "title": "MCP for AI agents"
+  },
   "cloud-security": {
     "title": "Security"
   },
