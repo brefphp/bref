@@ -297,6 +297,74 @@ What does not change:
 - the resources are in a CloudFormation stack that you can read in the AWS console
 - `serverless.yml` stays supported, and 100% open source
 
+## Deploying
+
+[Install the `bref` CLI and connect it to Bref Cloud](./cloud-getting-started.mdx), then deploy an environment:
+
+```bash
+bref deploy --env=prod
+```
+
+**You do not need AWS credentials on your machine, nor in CI:** Bref Cloud deploys with its own access to your AWS account. The CLI only needs to be connected to Bref Cloud, with `bref login` or a [`BREF_TOKEN`](./cloud-getting-started.mdx#connecting-the-cli) environment variable. This also applies to previews and secrets.
+
+### Preview
+
+`--preview` shows what a deployment would create, update, replace and delete in AWS, without deploying:
+
+```bash
+bref deploy --env=prod --preview
+```
+
+The preview also reads the SSM parameters that `variables` references (`'STRIPE_SECRET' => '${ssm:/shared/stripe-secret}'`), and fails if one of them does not exist. For an environment that is not deployed yet, it only says that everything will be created.
+
+### Replacing a serverless.yml deployment
+
+`bref.php` can replace an application deployed with `serverless.yml` and Bref Cloud, in the same CloudFormation stack. **The resources that are not in `bref.php` are deleted with their data**, so the first deployment is refused without `--force`:
+
+1. Run `bref deploy --env=prod --preview`. It lists what would be deleted, and how to keep it with `reuseResources()` and `addCloudFormation()`.
+2. Change `bref.php` and run the preview again, until it deletes nothing that you want to keep.
+3. Run `bref deploy --env=prod --force`.
+
+The next deployments do not need `--force`. The [migration guide](https://github.com/brefphp/bref/blob/4.x/resources/boost/skills/migrate-to-bref-php/SKILL.md) covers every step, and AI agents can follow it.
+
+## Database
+
+`useDatabase()` uses a database [created in Bref Cloud](./environment/database.mdx), in the same AWS account and region:
+
+```php filename="bref.php"
+$app->useDatabase('demo');
+```
+
+With Laravel, `useDsqlDatabase()` creates an [Aurora DSQL](./environment/database-dsql.mdx) database for each environment, on its first deployment:
+
+```bash
+composer require bref/laravel-dsql
+```
+
+```php filename="bref.php"
+$app->useDsqlDatabase();
+```
+
+The database is named after the application and the environment, for example `demo-prod`. If an Aurora DSQL database with this name already exists in Bref Cloud, it is used instead. `bref remove` deletes the databases that `useDsqlDatabase()` created, with their environment.
+
+Both set the `DB_*` environment variables (`DATABASE_URL` with Symfony), and run the migrations on every deployment. To run the migrations yourself, set `migrate: false`.
+
+## Custom domains
+
+```php filename="bref.php"
+if (Cloud::environment() === 'prod') {
+    $app->domain(['example.com', 'www.example.com']);
+}
+```
+
+1. In the AWS account of the environment, create a certificate in AWS Certificate Manager that covers every domain, **in the `us-east-1` region** (whatever the region of the application), and validate it.
+2. Deploy. Bref Cloud finds the certificate.
+3. Point each domain at the "DNS target" that `bref info --env=prod` shows: with a `CNAME` record, or an `ALIAS` record for a root domain.
+
+A domain can only be on one CloudFront distribution. If it is already on the one of a `serverless.yml` deployment, keep that distribution with `reuseResources()`: the [preview](#preview) suggests how.
+
+The first domain becomes the `APP_URL` of the application (`DEFAULT_URI` with Symfony).
+
 ## Not supported yet
 
 - applications without Laravel or Symfony
