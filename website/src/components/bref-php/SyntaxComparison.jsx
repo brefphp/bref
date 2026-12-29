@@ -1,6 +1,7 @@
 'use client'
 
 import { Children, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 /**
  * Shows the same application configured with `bref.php` and `serverless.yml`.
@@ -11,12 +12,25 @@ import { Children, useRef, useState } from 'react'
 export function SyntaxComparison({ brefLines, serverlessLines, serverlessNote, children }) {
     const [expanded, setExpanded] = useState(false)
     const ref = useRef(null)
+    const codeRef = useRef(null)
     const [brefCode, serverlessCode] = Children.toArray(children).filter((child) => typeof child !== 'string')
 
     const toggle = () => {
-        setExpanded(!expanded)
+        const code = codeRef.current
+        const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+        // The heights depend on the content: measure them before and after, and animate between the two
+        const from = code.offsetHeight
+        code.getAnimations().forEach((animation) => animation.cancel())
+        flushSync(() => setExpanded(!expanded))
+        if (animate) {
+            code.animate({ height: [`${from}px`, `${code.offsetHeight}px`] }, { duration: 300, easing: 'ease-in-out' })
+        }
+
         // The button is at the end of the code: without this, the reader would end up further down the page
-        if (expanded) ref.current.scrollIntoView()
+        if (expanded && ref.current.getBoundingClientRect().top < 0) {
+            ref.current.scrollIntoView({ behavior: animate ? 'smooth' : 'auto' })
+        }
     }
 
     return (
@@ -31,14 +45,17 @@ export function SyntaxComparison({ brefLines, serverlessLines, serverlessNote, c
                 <div className="flex min-w-0 flex-col">
                     <Header name="serverless.yml" lines={serverlessLines} note={serverlessNote} />
                     {/* Side by side, the collapsed code is as tall as `bref.php` */}
-                    <div className={expanded ? '' : 'relative h-72 grow overflow-hidden rounded-md @2xl:h-auto'}>
+                    <div
+                        ref={codeRef}
+                        className={`relative overflow-hidden rounded-md ${expanded ? 'pb-14' : 'h-72 grow @2xl:h-auto'}`}
+                    >
                         <div className={`${CODE_CLASS} ${expanded ? '' : '@2xl:absolute @2xl:inset-x-0 @2xl:top-0'}`}>
                             {serverlessCode}
                         </div>
-                        <div className={expanded
-                            ? 'mt-3 flex justify-center'
-                            : 'absolute inset-x-0 bottom-0 flex h-32 items-end justify-center bg-linear-to-t from-white via-white/90 to-transparent pb-3'}
-                        >
+                        <div
+                            className={`pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-white via-white/90 to-transparent transition-opacity duration-300 motion-reduce:transition-none ${expanded ? 'opacity-0' : ''}`}
+                        />
+                        <div className="absolute inset-x-0 bottom-3 flex justify-center">
                             <button
                                 type="button"
                                 aria-expanded={expanded}
