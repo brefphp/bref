@@ -335,6 +335,7 @@ LOGS;
         $this->assertSame([
             'errorType',
             'errorMessage',
+            'errorLocation',
             'stack',
         ], array_keys($invocationResult));
         $this->assertEquals($errorClass, $invocationResult['errorType']);

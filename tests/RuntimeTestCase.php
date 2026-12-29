@@ -78,7 +78,7 @@ abstract class RuntimeTestCase extends TestCase
         $this->assertIsArray($invocationResult['stackTrace']);
     }
 
-    protected function assertErrorInLogs(string $errorClass, string $errorMessage): void
+    protected function assertErrorInLogs(string $errorClass, string $errorMessage, ?array $errorLocation = null): void
     {
         // Decode the logs from stdout
         $stdout = $this->output();
@@ -99,10 +99,14 @@ abstract class RuntimeTestCase extends TestCase
         $this->assertSame([
             'errorType',
             'errorMessage',
+            'errorLocation',
             'stack',
         ], array_keys($invocationResult));
         $this->assertEquals($errorClass, $invocationResult['errorType']);
         $this->assertStringContainsString($errorMessage, $invocationResult['errorMessage']);
+        if ($errorLocation !== null) {
+            $this->assertSame($errorLocation, $invocationResult['errorLocation']);
+        }
         $this->assertIsArray($invocationResult['stack']);
     }
 
@@ -119,10 +123,12 @@ abstract class RuntimeTestCase extends TestCase
             $this->assertSame([
                 'errorType',
                 'errorMessage',
+                'errorLocation',
                 'stack',
             ], array_keys($error));
             $this->assertEquals($previousErrors[$index]['errorClass'], $error['errorType']);
             $this->assertEquals($previousErrors[$index]['errorMessage'], $error['errorMessage']);
+            $this->assertSame($previousErrors[$index]['errorLocation'], $error['errorLocation']);
             $this->assertIsArray($error['stack']);
         }
     }
