@@ -1,6 +1,6 @@
 'use client'
 
-import { Children, useState } from 'react'
+import { Children, useRef, useState } from 'react'
 
 /**
  * Shows the same application configured with `bref.php` and `serverless.yml`.
@@ -10,10 +10,17 @@ import { Children, useState } from 'react'
  */
 export function SyntaxComparison({ brefLines, serverlessLines, serverlessNote, children }) {
     const [expanded, setExpanded] = useState(false)
+    const ref = useRef(null)
     const [brefCode, serverlessCode] = Children.toArray(children).filter((child) => typeof child !== 'string')
 
+    const toggle = () => {
+        setExpanded(!expanded)
+        // The button is at the end of the code: without this, the reader would end up further down the page
+        if (expanded) ref.current.scrollIntoView()
+    }
+
     return (
-        <div className="@container not-prose my-8">
+        <div ref={ref} className="@container not-prose my-8 scroll-mt-24">
             <div className="grid gap-x-5 gap-y-8 @2xl:grid-cols-2">
                 <div className="min-w-0">
                     <Length name="bref.php" lines={brefLines} max={serverlessLines} highlighted />
@@ -35,7 +42,7 @@ export function SyntaxComparison({ brefLines, serverlessLines, serverlessNote, c
                             <button
                                 type="button"
                                 aria-expanded={expanded}
-                                onClick={() => setExpanded(!expanded)}
+                                onClick={toggle}
                                 className="cursor-pointer rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
                             >
                                 {expanded ? 'Show less' : `Show all ${serverlessLines} lines`}
@@ -49,7 +56,7 @@ export function SyntaxComparison({ brefLines, serverlessLines, serverlessNote, c
 }
 
 // The margins of the code blocks are for a page, not for a column
-const CODE_CLASS = '[&>*]:!mt-0 [&_pre]:!text-xs'
+const CODE_CLASS = '[&>*]:!mt-0 [&_code]:!text-xs'
 
 function Length({ name, lines, max, note, highlighted = false }) {
     return (
