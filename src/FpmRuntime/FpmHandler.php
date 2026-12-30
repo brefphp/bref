@@ -269,10 +269,12 @@ final class FpmHandler extends HttpHandler
             $request->setContentType($contentType);
         }
         foreach ($event->getHeaders() as $header => $values) {
-            foreach ($values as $value) {
-                $key = 'HTTP_' . strtoupper(str_replace('-', '_', (string) $header));
-                $request->setCustomVar($key, $value);
+            if ($values === []) {
+                continue;
             }
+            $key = 'HTTP_' . strtoupper(str_replace('-', '_', (string) $header));
+            $separator = $header === 'cookie' ? '; ' : ', ';
+            $request->setCustomVar($key, implode($separator, $values));
         }
 
         return $request;

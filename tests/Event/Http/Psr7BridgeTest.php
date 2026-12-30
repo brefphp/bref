@@ -72,6 +72,20 @@ class Psr7BridgeTest extends CommonHttpTest
         yield ['/something/bla:1', 'foo=bar'];
     }
 
+    public function test cookie params from multiple cookie headers()
+    {
+        $event = new HttpRequestEvent([
+            'version' => '1.0',
+            'httpMethod' => 'GET',
+            'multiValueHeaders' => [
+                'Cookie' => ['a=1; b=2', 'c=3'],
+            ],
+        ]);
+        $request = Psr7Bridge::convertRequest($event, Context::fake());
+
+        self::assertSame(['a' => '1', 'b' => '2', 'c' => '3'], $request->getCookieParams());
+    }
+
     public function test falsy server params are not dropped()
     {
         $event = new HttpRequestEvent([

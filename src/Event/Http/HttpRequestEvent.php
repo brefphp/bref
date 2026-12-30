@@ -188,12 +188,10 @@ final class HttpRequestEvent implements LambdaEvent
         if ($this->isFormatV2()) {
             $cookieParts = $this->event['cookies'] ?? [];
         } else {
-            if (! isset($this->headers['cookie'])) {
+            if (empty($this->headers['cookie'])) {
                 return [];
             }
-            // Multiple "Cookie" headers are not authorized
-            // https://stackoverflow.com/questions/16305814/are-multiple-cookie-headers-allowed-in-an-http-request
-            $cookieHeader = $this->headers['cookie'][0];
+            $cookieHeader = implode('; ', $this->headers['cookie']);
             $cookieParts = array_map(fn (string $part) => trim($part, " \t"), explode(';', $cookieHeader));
         }
 
