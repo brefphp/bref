@@ -263,10 +263,13 @@ You can get more details in the [Symfony documentation](https://symfony.com/doc/
 
 ### Getting the user IP
 
-**When using CloudFront** on top of API Gateway, you will not be able to retrieve the client IP address, and you will instead get one of CloudFront's IP when
-calling `Request::getClientIp()`. If you really need this, you will need to
-whitelist [every CloudFront IP](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html)
-in `trusted_proxies`.
+**When using CloudFront** on top of API Gateway, `Request::getClientIp()` returns one of CloudFront's IP addresses. **When using Function URLs**, clients can choose the IP address it returns.
+
+In both cases, use the [`BREF_CLIENT_IP` variable](../runtimes/fpm-runtime.mdx#client-ip-address) to get the IP address of the client:
+
+```php
+$clientIp = $request->server->get('BREF_CLIENT_IP');
+```
 
 ## Sessions
 

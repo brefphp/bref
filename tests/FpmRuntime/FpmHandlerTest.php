@@ -1498,6 +1498,19 @@ Year,Make,Model
         $this->fpm->start();
     }
 
+    public function test the client IP is exposed in the server variables()
+    {
+        $response = $this->get('request.php', [
+            'version' => '2.0',
+            'headers' => ['x-forwarded-for' => '1.2.3.4'],
+            'requestContext' => ['http' => ['method' => 'GET', 'sourceIp' => '203.0.113.10']],
+        ]);
+        $server = json_decode($response['body'], true)['$_SERVER'];
+
+        self::assertSame('203.0.113.10', $server['BREF_CLIENT_IP']);
+        self::assertSame('127.0.0.1', $server['REMOTE_ADDR']);
+    }
+
     public function test request with encoded data()
     {
         $event = [

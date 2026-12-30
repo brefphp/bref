@@ -47,6 +47,7 @@ final class Psr7Bridge
             'HTTP_HOST' => $headers['host'] ?? null,
             'REMOTE_ADDR' => $event->getSourceIp(),
             'REMOTE_PORT' => $event->getRemotePort(),
+            'BREF_CLIENT_IP' => $event->getClientIp(),
             'REQUEST_TIME' => time(),
             'REQUEST_TIME_FLOAT' => microtime(true),
             'REQUEST_URI' => $event->getUri(),

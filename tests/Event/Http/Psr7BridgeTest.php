@@ -403,6 +403,17 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame('[{"foo":"bar"},0]', $process->getOutput());
     }
 
+    public function test the client IP is in the server parameters()
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'version' => '2.0',
+            'headers' => ['x-forwarded-for' => '1.2.3.4'],
+            'requestContext' => ['http' => ['method' => 'GET', 'sourceIp' => '203.0.113.10']],
+        ]), Context::fake());
+
+        self::assertSame('203.0.113.10', $request->getServerParams()['BREF_CLIENT_IP']);
+    }
+
     public function test uploaded files are deleted by the cleanup()
     {
         $event = new HttpRequestEvent([
