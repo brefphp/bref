@@ -86,7 +86,7 @@ $requestContext = json_decode($_SERVER['LAMBDA_REQUEST_CONTEXT'], true);
 
 ### Client IP address
 
-Bref exposes the IP address of the client in the `$_SERVER['BREF_CLIENT_IP']` variable, with and without CloudFront:
+Bref exposes the IP address of the client in the `$_SERVER['BREF_CLIENT_IP']` variable when available:
 
 ```php
 $clientIp = $_SERVER['BREF_CLIENT_IP'] ?? null;
