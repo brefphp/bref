@@ -197,22 +197,26 @@ final class Psr7Bridge
                 if (! $fileUploadsEnabled) {
                     continue;
                 }
-                // Like PHP, empty file inputs (no file selected) do not count toward `max_file_uploads`
-                if ($part->getFileName() !== '') {
+                if ($part->getFileName() === '' && $part->getBody() === '') {
+                    // Like PHP, empty file inputs (no file selected) do not count toward `max_file_uploads`,
+                    // have no temporary file, and are reported as UPLOAD_ERR_NO_FILE
+                    $uploadedFile = new UploadedFile('', 0, UPLOAD_ERR_NO_FILE, '', '');
+                } else {
                     if ($fileUploads >= $maxFileUploads) {
                         $ignoredFiles++;
                         continue;
                     }
                     $fileUploads++;
+                    $tmpPath = tempnam(sys_get_temp_dir(), self::UPLOADED_FILES_PREFIX);
+                    if ($tmpPath === false) {
+                        throw new RuntimeException('Unable to create a temporary directory');
+                    }
+                    file_put_contents($tmpPath, $part->getBody());
+                    $uploadedFile = new UploadedFile($tmpPath, filesize($tmpPath), UPLOAD_ERR_OK, $part->getFileName(), $part->getMimeType());
                 }
-                $tmpPath = tempnam(sys_get_temp_dir(), self::UPLOADED_FILES_PREFIX);
-                if ($tmpPath === false) {
-                    throw new RuntimeException('Unable to create a temporary directory');
-                }
-                file_put_contents($tmpPath, $part->getBody());
                 // The value stands for the file until the keys are parsed below
                 $fileFields[] = urlencode($name) . '=' . count($uploadedFiles);
-                $uploadedFiles[] = new UploadedFile($tmpPath, filesize($tmpPath), UPLOAD_ERR_OK, $part->getFileName(), $part->getMimeType());
+                $uploadedFiles[] = $uploadedFile;
             } elseif (count($fields) >= $maxInputVars) {
                 $ignoredFields++;
             } else {
