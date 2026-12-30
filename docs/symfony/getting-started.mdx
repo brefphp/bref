@@ -263,9 +263,9 @@ You can get more details in the [Symfony documentation](https://symfony.com/doc/
 
 ### Getting the user IP
 
-With the configuration above, `Request::getClientIp()` returns [the IP address of the client provided by Bref](../runtimes/fpm-runtime.mdx#client-ip-address), with and without CloudFront.
+With the configuration above, `Request::getClientIp()` returns [the IP address of the client provided by Bref](../runtimes/fpm-runtime.mdx#client-ip-address), except in some setups in [worker mode](./worker-mode.mdx#getting-the-user-ip).
 
-This requires the `Bref\SymfonyBridge\BrefSymfonyBridgeBundle` bundle. Symfony Flex adds it to `config/bundles.php` when installing `bref/symfony-bridge`. If it is missing from that file, add it:
+This requires the latest version of `bref/symfony-bridge` and its `Bref\SymfonyBridge\BrefSymfonyBridgeBundle` bundle. Symfony Flex adds it to `config/bundles.php` when installing `bref/symfony-bridge`. If it is missing from that file, add it:
 
 ```php filename="config/bundles.php"
 return [
@@ -274,7 +274,7 @@ return [
 ];
 ```
 
-If you set other addresses in `trusted_proxies` (e.g. the ones of a CDN), Symfony finds the IP address of the client in the `X-Forwarded-For` header instead.
+If you set other addresses in `trusted_proxies` (e.g. the ones of a CDN), Symfony finds the IP address of the client in the `X-Forwarded-For` header instead. Do not do this with Function URLs: clients can choose the value of that header.
 
 ## Sessions
 

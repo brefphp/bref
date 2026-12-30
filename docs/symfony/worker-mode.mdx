@@ -45,7 +45,7 @@ Services that keep state between requests must reset it by implementing Symfony'
 
 ## Getting the user IP
 
-In worker mode behind CloudFront, `Request::getClientIp()` returns one of CloudFront's IP addresses. Use the [`BREF_CLIENT_IP` variable](../runtimes/fpm-runtime.mdx#client-ip-address) instead:
+In worker mode, with a Function URL behind CloudFront, `Request::getClientIp()` returns one of CloudFront's IP addresses. Use the [`BREF_CLIENT_IP` variable](../runtimes/fpm-runtime.mdx#client-ip-address) instead:
 
 ```php
 $clientIp = $request->server->get('BREF_CLIENT_IP');
