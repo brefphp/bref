@@ -51,8 +51,10 @@ class Main
                 }
 
                 $timeout = max(1, $context->getRemainingTimeInMillis() / 1000 - 1);
-                $command = sprintf('php %s %s 2>&1', $handlerFile, $cliOptions);
-                $process = Process::fromShellCommandline($command, null, null, null, $timeout);
+                $arguments = CommandArguments::parse((string) $cliOptions);
+                // This shell only merges stderr into stdout, in order: it receives the arguments as is, it never interprets them
+                $command = ['sh', '-c', 'exec "$@" 2>&1', 'sh', 'php', $handlerFile, ...$arguments];
+                $process = new Process($command, timeout: $timeout);
 
                 return $stream ? self::streamOutput($process) : self::returnOutput($process);
             });
