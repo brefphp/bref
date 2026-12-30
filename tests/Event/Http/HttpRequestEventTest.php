@@ -388,18 +388,17 @@ class HttpRequestEventTest extends CommonHttpTest
      *
      * @dataProvider provideClientIps
      */
-    public function test client IP(?string $expected, string $host, array $requestContext, string $forwardedFor, ?string $via = null, ?string $viewerAddress = null): void
+    public function test client IP(?string $expected, string $domain, array $requestContext, string $forwardedFor, ?string $viewerAddress = null): void
     {
         $event = new HttpRequestEvent([
             'version' => isset($requestContext['http']) ? '2.0' : '1.0',
             'httpMethod' => 'GET',
             'headers' => array_filter([
-                'Host' => $host,
+                'Host' => $domain,
                 'X-Forwarded-For' => $forwardedFor,
-                'Via' => $via,
                 'CloudFront-Viewer-Address' => $viewerAddress,
             ]),
-            'requestContext' => $requestContext,
+            'requestContext' => $requestContext + ['domainName' => $domain],
         ]);
 
         $this->assertSame($expected, $event->getClientIp());
@@ -410,33 +409,24 @@ class HttpRequestEventTest extends CommonHttpTest
         $client = '203.0.113.10';
         $ipv6 = '2001:db8:1:2:3:4:5:6';
         $cloudFront = '18.68.32.111';
-        $edge = '3.172.97.67';
-        $via = '1.1 9b182b915a79bd3b98c9603148227f9e.cloudfront.net (CloudFront)';
-        $forgedVia = '1.1 a (CloudFront)';
         $api = 'abc123.execute-api.eu-west-1.amazonaws.com';
         $url = 'abc123.lambda-url.eu-west-1.on.aws';
         $http = fn (string $ip) => ['http' => ['method' => 'GET', 'sourceIp' => $ip]];
         $rest = fn (string $ip) => ['identity' => ['sourceIp' => $ip]];
 
         yield 'HTTP API' => [$client, $api, $http($client), "1.2.3.4, $client"];
-        yield 'HTTP API, forged CloudFront headers' => [$client, $api, $http($client), "1.2.3.4, $client", "$forgedVia, $forgedVia", '1.2.3.4:52827'];
-        yield 'HTTP API behind CloudFront' => [$client, $api, $http($client), "1.2.3.4, $client, $cloudFront", $via, "$client:52827"];
-        yield 'HTTP API behind CloudFront, forged Via' => [$client, $api, $http($client), "1.2.3.4, $client, $cloudFront", "$forgedVia, $via", "$client:52827"];
-        yield 'HTTP API behind CloudFront, IPv6' => [$ipv6, $api, $http($ipv6), "1.2.3.4, $ipv6, $cloudFront", $via, "$ipv6:52827"];
-
+        yield 'HTTP API, forged viewer address' => [$client, $api, $http($client), "1.2.3.4, $client", '1.2.3.4:52827'];
+        yield 'HTTP API behind CloudFront' => [$client, $api, $http($client), "1.2.3.4, $client, $cloudFront", "$client:52827"];
+        yield 'HTTP API behind CloudFront, IPv6' => [$ipv6, $api, $http($ipv6), "1.2.3.4, $ipv6, $cloudFront", "$ipv6:52827"];
         yield 'REST API' => [$client, $api, $rest($client), "1.2.3.4, $client"];
-        yield 'REST API, forged edge-optimized API behind CloudFront' => [$client, $api, $rest($client), "1.2.3.4, $client, $client", "$forgedVia, $forgedVia"];
-        yield 'REST API behind CloudFront, forged Via' => [$client, $api, $rest($client), "1.2.3.4, $client, $cloudFront", "$forgedVia, $via", "$client:52827"];
-        yield 'edge-optimized REST API' => [$client, $api, $rest($client), "1.2.3.4, $client, $edge", $via];
-        yield 'edge-optimized REST API behind CloudFront' => [$client, $api, $rest($cloudFront), "1.2.3.4, $client, $cloudFront, $edge", "$via, $via"];
-        yield 'edge-optimized REST API behind CloudFront, forged Via' => [$client, $api, $rest($cloudFront), "1.2.3.4, $client, $cloudFront, $edge", "$forgedVia, $via, $via"];
+        yield 'REST API behind CloudFront' => [$client, $api, $rest($client), "1.2.3.4, $client, $cloudFront", "$client:52827"];
+        yield 'custom domain, forged viewer address' => [$client, 'app.example.com', $rest($client), "1.2.3.4, $client", '1.2.3.4:52827'];
 
         yield 'Function URL' => [$client, $url, $http($client), '1.2.3.4'];
-        yield 'Function URL behind CloudFront' => [$client, $url, $http($cloudFront), '1.2.3.4', $via, "$client:52827"];
-        yield 'Function URL behind CloudFront, IPv6' => [$ipv6, $url, $http($cloudFront), '1.2.3.4', $via, "$ipv6:52827"];
-        yield 'Function URL behind CloudFront, viewer address not forwarded' => [null, $url, $http($cloudFront), '1.2.3.4', $via];
+        yield 'Function URL behind CloudFront' => [$client, $url, $http($cloudFront), '1.2.3.4', "$client:52827"];
+        yield 'Function URL behind CloudFront, IPv6' => [$ipv6, $url, $http($cloudFront), '1.2.3.4', "$ipv6:52827"];
+        yield 'Function URL, invalid viewer address' => [$client, $url, $http($client), '1.2.3.4', 'foo:80'];
 
-        yield 'custom domain, forged CloudFront headers' => [$client, 'app.example.com', $rest($client), "1.2.3.4, $client", "$forgedVia, $forgedVia", '1.2.3.4:52827'];
         yield 'test in the API Gateway console' => [null, $api, $rest('test-invoke-source-ip'), ''];
         yield 'load balancer' => [null, 'app.example.com', ['elb' => []], "1.2.3.4, $client"];
     }
