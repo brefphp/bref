@@ -365,10 +365,11 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
             'httpMethod' => 'GET',
             'path' => '/',
             'headers' => [
-                'X-My-Header' => 'Hello world',
+                'X-My-Header' => 'Goodbye world',
             ],
             'multiValueHeaders' => [
-                'X-My-Header' => ['Hello world'],
+                'X-My-Header' => ['Hello world', 'Goodbye world'],
+                'X-Empty-Header' => [],
             ],
         ];
         $this->assertGlobalVariables($event, [
@@ -383,7 +384,7 @@ class FpmHandlerTest extends TestCase implements HttpRequestProxyTest
                 'PATH_INFO' => '/',
                 'REQUEST_METHOD' => 'GET',
                 'QUERY_STRING' => '',
-                'HTTP_X_MY_HEADER' => 'Hello world',
+                'HTTP_X_MY_HEADER' => 'Hello world, Goodbye world',
                 'CONTENT_LENGTH' => '0',
                 'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
                 'LAMBDA_INVOCATION_CONTEXT' => json_encode($this->fakeContext),
@@ -882,6 +883,39 @@ b\r
             ],
             'HTTP_RAW_BODY' => '',
         ]);
+    }
+
+    public function test request with multiple cookie headers()
+    {
+        $response = $this->get('request.php', [
+            'version' => '1.0',
+            'httpMethod' => 'GET',
+            'multiValueHeaders' => [
+                'Cookie' => ['tz=Europe%2FParis; four=two', 'theme=light'],
+            ],
+        ]);
+        $globals = json_decode($response['body'], true);
+
+        self::assertSame([
+            'tz' => 'Europe/Paris',
+            'four' => 'two',
+            'theme' => 'light',
+        ], $globals['$_COOKIE']);
+        self::assertSame('tz=Europe%2FParis; four=two; theme=light', $globals['$_SERVER']['HTTP_COOKIE']);
+    }
+
+    public function test request with repeated Authorization header()
+    {
+        $response = $this->get('request.php', [
+            'version' => '1.0',
+            'httpMethod' => 'GET',
+            'multiValueHeaders' => [
+                'Authorization' => ['Basic Zmlyc3Q6MQ==', 'Basic c2Vjb25kOjI='],
+            ],
+        ]);
+        $globals = json_decode($response['body'], true);
+
+        self::assertSame('Basic c2Vjb25kOjI=', $globals['$_SERVER']['HTTP_AUTHORIZATION']);
     }
 
     /**
