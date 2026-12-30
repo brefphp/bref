@@ -139,6 +139,20 @@ body {
     stroke-width: 1px !important;
 }
 
+/* Highlight the `bref.php` column (docs/bref-php.mdx) */
+.bref-php-comparison {
+    @apply mt-6;
+}
+.bref-php-comparison tr {
+    @apply bg-transparent;
+}
+.bref-php-comparison :is(th, td):nth-child(3) {
+    @apply bg-blue-50;
+}
+.bref-php-comparison td:first-child {
+    @apply font-medium text-gray-900;
+}
+
 .maturity-icon {
     width: 20px;
     height: 20px;

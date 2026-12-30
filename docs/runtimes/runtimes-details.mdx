@@ -83,6 +83,8 @@ Bref exposes the following environment variables on every Lambda invocation, in 
 
 The PHP-FPM runtime also exposes **`LAMBDA_REQUEST_CONTEXT`**: the [API Gateway request context](./fpm-runtime.mdx#request-context) as a JSON-encoded string.
 
+For HTTP requests, PHP applications also get the **`BREF_CLIENT_IP`** variable in `$_SERVER` (PHP-FPM runtime) or in the server parameters of the PSR-7 request (function runtime): the [IP address of the client](./fpm-runtime.mdx#client-ip-address).
+
 These variables are refreshed on every invocation.
 
 The Bref plugin for `serverless.yml` sets these variables on deployment:

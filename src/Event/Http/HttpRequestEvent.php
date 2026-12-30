@@ -250,6 +250,33 @@ final class HttpRequestEvent implements LambdaEvent
         return $this->event['requestContext']['identity']['sourceIp'] ?? '127.0.0.1';
     }
 
+    /**
+     * The IP address of the client, also behind CloudFront.
+     *
+     * Clients can send their own X-Forwarded-For header, so it can't be used here.
+     * On Function URLs, clients that call the AWS domain directly instead of CloudFront can still choose this IP.
+     *
+     * @return string|null Null if AWS doesn't provide it (e.g. behind a load balancer).
+     */
+    public function getClientIp(): ?string
+    {
+        $requestContext = $this->getRequestContext();
+
+        // Behind CloudFront, the source IP of Function URLs is CloudFront, while the one of API Gateway is the client
+        if (str_ends_with($requestContext['domainName'] ?? '', '.on.aws')) {
+            // CloudFront always overwrites this header. Format: "<ip>:<port>", also for IPv6
+            $viewerIp = preg_replace('/:\d+$/D', '', $this->headers['cloudfront-viewer-address'][0] ?? '');
+            if (filter_var($viewerIp, FILTER_VALIDATE_IP)) {
+                return $viewerIp;
+            }
+        }
+
+        $sourceIp = $requestContext['http']['sourceIp'] ?? $requestContext['identity']['sourceIp'] ?? null;
+
+        // The "Test" feature of the API Gateway console sends "test-invoke-source-ip"
+        return filter_var($sourceIp, FILTER_VALIDATE_IP) ? $sourceIp : null;
+    }
+
     private function extractQueryString(): string
     {
         if ($this->isFormatV2()) {

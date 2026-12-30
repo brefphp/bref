@@ -382,6 +382,12 @@ final class FpmHandler extends HttpHandler
             $request->setCustomVar('HTTPS', 'on');
         }
 
+        // REMOTE_ADDR stays 127.0.0.1: applications list it in their trusted proxies
+        $clientIp = $event->getClientIp();
+        if ($clientIp !== null) {
+            $request->setCustomVar('BREF_CLIENT_IP', $clientIp);
+        }
+
         $contentType = $event->getContentType();
         if ($contentType) {
             $request->setContentType($contentType);

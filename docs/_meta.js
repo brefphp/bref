@@ -59,10 +59,20 @@ export default {
   "cloud-existing-applications": {
     "title": "Existing applications"
   },
+  "cloud-mcp": {
+    "title": "MCP for AI agents"
+  },
   "cloud-security": {
     "title": "Security"
   },
   "cloud-cli": {
     "title": "CLI reference"
+  },
+  "-- Beta": {
+    "type": "separator",
+    "title": "Beta"
+  },
+  "bref-php": {
+    "title": "Deploying with bref.php"
   }
 }
