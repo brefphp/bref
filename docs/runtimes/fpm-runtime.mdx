@@ -100,4 +100,4 @@ The client IP address is not supported (the variable is missing or contains the 
 - edge-optimized REST APIs behind CloudFront
 - Function URLs behind a CloudFront distribution that does not forward the `CloudFront-Viewer-Address` header ([Lift](../use-cases/websites.mdx) forwards it)
 
-On Function URLs, a client that calls the AWS domain directly instead of CloudFront can choose this IP address.
+On Function URLs, a client that calls the AWS domain directly instead of CloudFront can choose this IP address, unless you [block these requests](../use-cases/websites.mdx#blocking-requests-that-bypass-cloudfront).
