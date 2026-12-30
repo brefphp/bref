@@ -353,6 +353,34 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame('', $output);
     }
 
+    public function test empty file inputs are reported as UPLOAD_ERR_NO_FILE like PHP does()
+    {
+        $tmpFilesBefore = glob(sys_get_temp_dir() . '/bref_upload_*') ?: [];
+
+        $request = self::multipartRequest([
+            ['no_file', '', ''],
+            ['empty', '', 'empty.txt'],
+            // The multipart parser trims this name to an empty string
+            ['blank_name', 'content', ' '],
+        ]);
+
+        $uploadedFiles = $request->getUploadedFiles();
+        self::assertSame(UPLOAD_ERR_NO_FILE, $uploadedFiles['no_file']->getError());
+        self::assertSame(0, $uploadedFiles['no_file']->getSize());
+        self::assertSame('', $uploadedFiles['no_file']->getClientFilename());
+        self::assertSame('', $uploadedFiles['no_file']->getClientMediaType());
+
+        self::assertSame(UPLOAD_ERR_OK, $uploadedFiles['empty']->getError());
+        self::assertSame(0, $uploadedFiles['empty']->getSize());
+        self::assertSame('empty.txt', $uploadedFiles['empty']->getClientFilename());
+        self::assertSame('', $uploadedFiles['empty']->getStream()->getContents());
+
+        self::assertSame(UPLOAD_ERR_OK, $uploadedFiles['blank_name']->getError());
+        self::assertSame('content', $uploadedFiles['blank_name']->getStream()->getContents());
+
+        self::assertCount(2, array_diff(glob(sys_get_temp_dir() . '/bref_upload_*') ?: [], $tmpFilesBefore));
+    }
+
     public function test the multipart parts limit follows max_multipart_body_parts()
     {
         // `max_multipart_body_parts` can only be set in php.ini, so the request is converted in another PHP process
