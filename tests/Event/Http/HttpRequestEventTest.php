@@ -196,6 +196,16 @@ class HttpRequestEventTest extends CommonHttpTest
         $this->assertSame([null, null], $event->getBasicAuthCredentials());
     }
 
+    public function test clients cannot send the warmup header()
+    {
+        $event = new HttpRequestEvent([
+            'httpMethod' => 'GET',
+            'headers' => ['X-Bref-Warmup' => '1', 'x-foo' => 'bar'],
+        ]);
+
+        self::assertSame(['x-foo' => ['bar']], $event->getHeaders());
+    }
+
     #[DataProvider('provideHeadersWithUnderscores')]
     public function test headers with underscores are dropped(array $event)
     {

@@ -18,12 +18,15 @@ abstract class SqsHandler implements Handler
     /** {@inheritDoc} */
     public function handle($event, Context $context): array | null
     {
-        // Reset the failed records to clear the internal state when using BREF_LOOP_MAX
-        $this->failedRecords = [];
+        try {
+            $this->handleSqs(new SqsEvent($event), $context);
+            $failedRecords = $this->failedRecords;
+        } finally {
+            // Reset the failed records to clear the internal state when using BREF_LOOP_MAX
+            $this->failedRecords = [];
+        }
 
-        $this->handleSqs(new SqsEvent($event), $context);
-
-        if (count($this->failedRecords) === 0) {
+        if (count($failedRecords) === 0) {
             return null;
         }
 
@@ -31,7 +34,7 @@ abstract class SqsHandler implements Handler
             function (SqsRecord $record) {
                 return ['itemIdentifier' => $record->getMessageId()];
             },
-            $this->failedRecords
+            $failedRecords
         );
 
         return [
