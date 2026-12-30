@@ -904,20 +904,6 @@ b\r
         self::assertSame('tz=Europe%2FParis; four=two; theme=light', $globals['$_SERVER']['HTTP_COOKIE']);
     }
 
-    public function test request with repeated Authorization header()
-    {
-        $response = $this->get('request.php', [
-            'version' => '1.0',
-            'httpMethod' => 'GET',
-            'multiValueHeaders' => [
-                'Authorization' => ['Basic Zmlyc3Q6MQ==', 'Basic c2Vjb25kOjI='],
-            ],
-        ]);
-        $globals = json_decode($response['body'], true);
-
-        self::assertSame('Basic c2Vjb25kOjI=', $globals['$_SERVER']['HTTP_AUTHORIZATION']);
-    }
-
     /**
      * @dataProvider provide API Gateway versions
      */

@@ -228,6 +228,19 @@ class HttpRequestEventTest extends CommonHttpTest
         $this->assertSame(['a' => '1', 'b' => '2', 'c' => '3'], $event->getCookies());
     }
 
+    public function test cookies from multiple cookie headers()
+    {
+        $event = new HttpRequestEvent([
+            'version' => '1.0',
+            'httpMethod' => 'GET',
+            'multiValueHeaders' => [
+                'Cookie' => ['a=1; b=2', 'c=3'],
+            ],
+        ]);
+
+        $this->assertSame(['a' => '1', 'b' => '2', 'c' => '3'], $event->getCookies());
+    }
+
     /**
      * @dataProvider provide query strings
      */
