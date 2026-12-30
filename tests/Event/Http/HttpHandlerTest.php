@@ -106,6 +106,55 @@ class HttpHandlerTest extends TestCase
         $this->assertSame('Lambda is warm', $response['body']);
     }
 
+    public function test the warm up request reaches the application()
+    {
+        // The warm-up does not go through the CDN
+        putenv('BREF_ORIGIN_SECRET=secret');
+        $received = null;
+        $handler = $this->handler(function (HttpRequestEvent $event, Context $context) use (&$received) {
+            $received = [$event, $context];
+            return new HttpResponse('Hello');
+        });
+
+        $handler->warmUp('/login?foo=bar');
+
+        [$event, $context] = $received;
+        $this->assertSame('GET', $event->getMethod());
+        $this->assertSame('/login', $event->getPath());
+        $this->assertSame('foo=bar', $event->getQueryString());
+        $this->assertSame('localhost', $event->getServerName());
+        $this->assertSame(['1'], $event->getHeaders()['x-bref-warmup']);
+        $this->assertSame('bref-warmup', $context->getAwsRequestId());
+    }
+
+    public function test a warm up request that fails does not fail the cold start()
+    {
+        $handler = $this->handler(fn () => throw new RuntimeException('Database unreachable'));
+
+        ob_start();
+        $handler->warmUp('/');
+        $output = ob_get_clean();
+
+        $this->assertStringContainsString('Bref warm-up GET / failed', $output);
+        $this->assertStringContainsString('RuntimeException Database unreachable', $output);
+    }
+
+    public function test an invalid warm up uri is logged()
+    {
+        $called = false;
+        $handler = $this->handler(function () use (&$called) {
+            $called = true;
+            return new HttpResponse('');
+        });
+
+        ob_start();
+        $handler->warmUp('login');
+        $output = ob_get_clean();
+
+        $this->assertFalse($called);
+        $this->assertStringContainsString('the URI must be a path starting with `/`', $output);
+    }
+
     public function test requests without the origin secret are refused()
     {
         putenv('BREF_ORIGIN_SECRET=s3cr3t');
