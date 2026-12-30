@@ -9,6 +9,7 @@ use Bref\Runtime\ColdStartTracker;
 use Bref\Runtime\InvocationResult;
 use Bref\Runtime\LambdaRuntime;
 use Bref\Runtime\ResponseStream;
+use Bref\Runtime\Tideways;
 use Symfony\Component\Process\Process;
 
 /**
@@ -21,6 +22,8 @@ class Main
         ColdStartTracker::init();
 
         LazySecretsLoader::loadSecretEnvironmentVariables();
+
+        Tideways::register('console');
 
         Bref::events()->beforeStartup();
 
