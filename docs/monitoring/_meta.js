@@ -1,5 +1,4 @@
 export default {
-  "tideways": {
-    "display": "hidden"
-  }
+  "sentry": "Sentry",
+  "tideways": "Tideways"
 }

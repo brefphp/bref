@@ -14,17 +14,12 @@ import cloudPerformance from './cloud-performance.png';
 
 By default, AWS Lambda publishes PHP logs and metrics to [AWS CloudWatch](https://aws.amazon.com/cloudwatch/). These include HTTP response times, code execution duration, error rates, and more.
 
-Here is a summary of recommended tools for monitoring Bref applications:
+Here is a summary of the tools that can be used to monitor Bref applications:
 
-- **Logs and metrics**: CloudWatch (built-in), [Bref Cloud](/cloud)
-- **Error tracking**: [Sentry](https://sentry.io) and similar services
-- **Tracing and performance insights**: [Bref Cloud](/cloud) with [X-Ray](/xray)
-
-Let's dive into the details of each of them.
-
-## Sentry
-
-[Sentry](https://sentry.io) is a popular error tracking service. Install the [Sentry integration for Bref](https://docs.sentry.io/platforms/php/guides/bref/) to track errors, including Lambda timeouts, and to trace HTTP requests, event-driven handlers (SQS, EventBridge, S3…), cold starts and AWS SDK calls.
+- **Logs and metrics**: CloudWatch (built-in), [Bref Cloud](#bref-cloud), [Bref Dashboard](#bref-dashboard)
+- **Error tracking**: [Sentry](/docs/monitoring/sentry), [Tideways](/docs/monitoring/tideways)
+- **Tracing and performance insights**: [Bref Cloud](#bref-cloud) with [X-Ray](#x-ray), [Sentry](/docs/monitoring/sentry), [Tideways](/docs/monitoring/tideways)
+- **Profiling**: [Tideways](/docs/monitoring/tideways)
 
 ## Bref Cloud
 
@@ -92,14 +87,20 @@ Bref Cloud paid plans include a free [Bref X-Ray](/xray) license. To activate it
 
 The package can be used with or without Bref Cloud. Bref Cloud users get a free license (see above), while others can [purchase a standalone license](/xray).
 
+## Sentry
+
+[Sentry](https://sentry.io) is an error tracking and performance monitoring service. Its official integration for Bref reports the errors of the application, Lambda errors (for example timeouts), cold starts and AWS SDK calls.
+
+[Learn more about using Sentry with Bref](/docs/monitoring/sentry).
+
+## Tideways
+
+[Tideways](https://tideways.com/?ref=bref) is a monitoring, profiling and error tracking service for PHP applications.
+
+[Learn more about using Tideways with Bref](/docs/monitoring/tideways).
+
 ## Bref Dashboard
 
 The [Bref Dashboard](https://dashboard.bref.sh/?ref=bref) is an alternative for projects that do not use Bref Cloud. It fetches data from AWS CloudWatch and provides a simple UI for logs and metrics. It requires no setup in AWS and can be used straight away.
 
 [![Bref Dashboard](./bref-dashboard.png)](https://dashboard.bref.sh/?ref=bref)
-
-## Tideways
-
-[Tideways](https://tideways.com/?ref=bref) is a PHP-specific monitoring and profiling tool that can be used with Bref. It requires setting up a daemon on an EC2 instance in a VPC.
-
-[Learn more about using Tideways with Bref](/docs/monitoring/tideways.md).

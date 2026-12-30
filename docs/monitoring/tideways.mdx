@@ -1,23 +1,31 @@
-# Monitoring with Tideways
+---
+title: Tideways
+description: "Monitor and profile PHP applications on AWS Lambda with Tideways and Bref."
+---
 
-To use [Tideways](https://tideways.com/?ref=bref) with Bref, we first need to [create a Tideways account](https://app.tideways.io/register/).
+import Image from 'next/image';
+import { Tabs } from '../../../src/components/Tabs';
+import tidewaysLogo from './tideways-logo.svg';
 
-Next, we will need to set up two pieces:
+# Tideways
 
-- the Tideways PHP extension must be added to the PHP application running on Lambda
-- the Tideways daemon must be started in an EC2 server instance
+<div className="mt-6 flex flex-wrap items-center gap-4">
+    <a href="https://tideways.com/?ref=bref"><Image src={tidewaysLogo} alt="Tideways" className="h-8 w-auto" /></a>
+    <a href="/vendor-sponsorship" className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">Vendor sponsor</a>
+</div>
 
-Indeed, the PHP extension runs in the same process as the PHP application and collects traces and advanced metrics. It then sends this data to a Tideways daemon, that will collect it and forward it to tideways.com. That ensures the PHP extension does not add latency to the PHP application.
+[Tideways](https://tideways.com/?ref=bref) is a monitoring, profiling and error tracking service for PHP applications.
 
-![](./tideways-schema.svg)
+To use Tideways with Bref, [create a Tideways account](https://app.tideways.io/register/), then set up two components:
 
-The connection between the PHP extension and the daemon needs to be secured. This is why the PHP lambda and the EC2 instance need to run in a VPC (virtual private network), and the EC2 instance should only be reachable from inside the VPC.
+- the Tideways daemon, on an EC2 instance
+- the Tideways PHP extension, in the Lambda functions
 
-## Complete example
+The PHP extension collects traces and metrics while the application runs, and sends them to the daemon. The daemon forwards them to Tideways, so that the PHP application does not wait for it.
 
-The sections below describe how to set up the daemon and PHP extension manually.
+![The Tideways extension in AWS Lambda sends its data to the Tideways daemon on EC2, in the same VPC, which forwards it to Tideways](./tideways-schema.svg)
 
-Alternatively, you can have a look at a complete and deployable example: [github.com/tideways/bref-tideways-example](https://github.com/tideways/bref-tideways-example). In this example, we deploy the PHP application, the VPC and the daemon in one command via `serverless.yml`.
+The Lambda functions and the EC2 instance must run in the same [VPC](/docs/environment/database), so that the daemon is only reachable from inside the VPC.
 
 ## Setting up the daemon
 
@@ -31,7 +39,7 @@ Assuming we already have a VPC set up (the [serverless-vpc-plugin](https://githu
 1. Optionally select/create an SSH key pair if you want to SSH into the server later
 1. Edit "Network Settings":
     - Select your VPC
-    - Select a subnet with outgoing internet access (the daemon needs to reach tideways.io)
+    - Select a subnet with outgoing internet access (the daemon needs to reach `ingest.tideways.com`)
         - If you created the VPC, it is usually called a "public" subnet
         - If you are using the default VPC (created by AWS), you can pick any subnet
     - Enable "Auto-assign public IP"
@@ -82,7 +90,7 @@ provider:
     # ...
     environment:
         # Set your Tideways API key here
-        # Read about setting secrets in serverless.yml: https://bref.sh/docs/environment/variables.html#secrets
+        # Read about setting secrets in serverless.yml: https://bref.sh/docs/environment/variables#secrets
         TIDEWAYS_APIKEY: '...'
         # Name of the service, used in the Tideways UI
         # https://support.tideways.com/documentation/setup/configuration/services.html
@@ -99,14 +107,25 @@ provider:
 >
 > The `TIDEWAYS_CONNECTION` variable should contain the "Private IP DNS name" of the Tideways daemon (for example `tcp://ip-172-31-4-74.eu-west-1.compute.internal:9135`). This is the value you retrieved in the previous section.
 
-Don't forget to redeploy the application, with `bref deploy` (Bref Cloud) or `serverless deploy` (Serverless CLI):
+Finally, deploy the application:
 
-```bash
-# Bref Cloud
-bref deploy
-
-# Serverless CLI
-serverless deploy
-```
+<Tabs items={['Bref Cloud', 'Serverless CLI']}>
+    <Tabs.Tab>
+        ```bash
+        bref deploy
+        ```
+    </Tabs.Tab>
+    <Tabs.Tab>
+        ```bash
+        serverless deploy
+        ```
+    </Tabs.Tab>
+</Tabs>
 
 Metrics for your application should now show up in Tideways.
+
+## Learn more
+
+- [Services](https://support.tideways.com/documentation/setup/configuration/services.html): separate the data of several applications or functions
+- [Trace sampling](https://support.tideways.com/documentation/setup/configuration/sampling.html): choose how many requests are traced in detail
+- [Laravel queues](https://support.tideways.com/documentation/reference/integrations/frameworks/laravel-queues-horizon.html): monitor jobs
