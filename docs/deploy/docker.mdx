@@ -16,7 +16,7 @@ We don't recommend starting out with containers, as it is less practical and req
 You should consider deploying using Docker when:
 
 - Your code size is [larger than the 250MB limit when unzipped](../environment/storage.mdx)
-- You reached the limit of 5 Lambda layers (e.g. for extra PHP extensions)
+- You reached the limit of 5 Lambda layers (e.g. for custom PHP extensions)
 - You need custom binaries/resources installed locally (e.g. mysqldump, wkhtmltopdf)
 
 > [!NOTE]
@@ -62,25 +62,30 @@ The `ENV BREF_RUNTIME=fpm` lets us specify which [runtime](../runtimes.mdx) to u
 > CMD ["Bref\\LaravelBridge\\Http\\OctaneHandler"]
 > ```
 
-### Extra PHP extensions
+### PHP extensions
 
-You can enable additional PHP extensions (for example `mongodb`, `memcached` or `sqlsrv`) by pulling them from [Bref Extra Extensions](https://github.com/brefphp/extra-php-extensions). [See the list of extra extensions](../environment/php.mdx#extra-extensions).
+The images include [the same PHP extensions](../environment/php.mdx#extensions) as the other Bref runtimes. Enable the ones that are disabled by default in `php/conf.d/php.ini`, in your project.
 
-```dockerfile filename="Dockerfile" {3-4}
-FROM bref/php-84:3
+To add another extension, compile it in a `bref/build-php-*` image and copy it into your image. For example with `excimer`:
 
-COPY --from=bref/extra-mongodb-php-84:3 /opt /opt
+```dockerfile filename="Dockerfile" {1-5,9-10}
+FROM bref/build-php-84:4 AS ext
+
+RUN pie install wikimedia/excimer
+RUN cp `php-config --extension-dir`/excimer.so /tmp/excimer.so
+RUN echo 'extension=/opt/bref/extensions/excimer.so' > /tmp/ext.ini
+
+FROM bref/php-84:4
+
+COPY --from=ext /tmp/excimer.so /opt/bref/extensions/excimer.so
+COPY --from=ext /tmp/ext.ini /opt/bref/etc/php/conf.d/ext-excimer.ini
 
 COPY . /var/task
 
 CMD ["public/index.php"]
 ```
 
-> [!TIP]
->
-> Like the Bref images, always specify the major version of the Bref Extra Extensions images: `bref/extra-*:3` points to Bref Extra Extensions v3.
->
-> Note that Bref v3 is compatible with Bref Extra Extensions v3.
+Use the same PHP version for both images. [Read more about custom extensions](../environment/php.mdx#custom-extensions).
 
 ## Deployment
 
@@ -191,7 +196,7 @@ functions:
         architecture: arm64
 ```
 
-Lambda only accepts single-architecture images: the `platform` must match the `architecture` of the functions. Bref Extra Extensions images are not available for ARM.
+Lambda only accepts single-architecture images: the `platform` must match the `architecture` of the functions.
 
 ## Filesystem
 

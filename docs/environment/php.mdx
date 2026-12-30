@@ -9,12 +9,13 @@ import tidewaysLogo from '../monitoring/tideways-logo.svg';
 
 ## php.ini
 
-PHP will read its configuration from:
+PHP reads all the `*.ini` files in these directories, in this order:
 
-- `/opt/bref/etc/php/php.ini` (PHP's official production configuration)
-- `/opt/bref/etc/php/conf.d/bref.ini` (Bref's optimizations for Lambda)
+- `/etc/php/conf.d/`: Bref's configuration for Lambda
+- `/opt/bref/etc/php/conf.d/`: the configuration of [custom extensions](#custom-extensions)
+- `php/conf.d/` in your project
 
-These files *cannot be customized*.
+A setting in your project overrides the same setting in the other directories.
 
 ### Customizing php.ini
 
@@ -32,14 +33,13 @@ If you want PHP to scan a different directory than `php/conf.d/` in your project
 ```yaml filename="serverless.yml"
 provider:
     environment:
-        PHP_INI_SCAN_DIR: '/opt/bref/etc/php/conf.d:/var/task/my/different/dir'
+        PHP_INI_SCAN_DIR: '/etc/php/conf.d:/opt/bref/etc/php/conf.d:/var/task/my/different/dir'
 ```
 
 > [!WARNING]
 >
-> Keep `/opt/bref/etc/php/conf.d` in the value so that Bref continues to load its configuration.
-> Setting only your custom directory would prevent `/opt/bref/etc/php/conf.d/bref.ini` from
-> loading.
+> Keep `/etc/php/conf.d` and `/opt/bref/etc/php/conf.d` in the value: without them, PHP does not load
+> Bref's configuration (OPcache, memory limit…) and the custom extensions.
 
 Learn how to declare environment variables by reading the [Environment Variables](variables.mdx) guide.
 
@@ -61,7 +61,9 @@ Keep the check enabled if your application modifies PHP files at runtime (for ex
 
 ## Extensions
 
-Bref strives to include the most common PHP extensions. If a major PHP extension is missing please open an issue to discuss it.
+Bref runtimes include the most common PHP extensions, as well as extensions sponsored by companies. Bref maintains all of them, on x86 and ARM, and they are available to everyone.
+
+If the extension you need is not in the lists below, see [Missing extensions](#missing-extensions).
 
 ### Built-in extensions
 
@@ -129,7 +131,7 @@ The following extensions are installed in Bref runtimes, but disabled by default
 - **[pdo_dblib](https://www.php.net/manual/en/ref.pdo-dblib.php)** - PDO driver for SQL Server and Sybase, through FreeTDS. Connect with a `dblib:` DSN.
 - **[Redis](https://github.com/phpredis/phpredis)** - A PHP extension for interfacing with Redis.
 - **[soap](https://www.php.net/manual/en/book.soap.php)** - SOAP client and server for PHP
-- **[tideways](/docs/monitoring/tideways)** - Monitoring, profiling and error tracking with Tideways, see [below](#tideways).
+- **[tideways](/docs/monitoring/tideways)** - Monitoring, profiling and error tracking with Tideways, see [below](#tideways). Sponsored by [Tideways](https://tideways.com/?ref=bref).
 
 You can enable these extensions by loading them in `php/conf.d/php.ini` (as mentioned in [the section above](#phpini)), for example:
 
@@ -162,62 +164,15 @@ The ds extension is installed in its two major versions, which have different AP
 
 The Tideways extension also needs an API key and a Tideways daemon: [read the Tideways guide](/docs/monitoring/tideways).
 
-### Extra extensions
+### Missing extensions
 
-Due to space limitations in AWS Lambda, Bref runtimes cannot include every possible PHP extension. These additional PHP extensions are provided by the [brefphp/extra-php-extensions](https://github.com/brefphp/extra-php-extensions) project, as separate AWS Lambda layers and Docker images.
+If your application needs an extension that is not installed in Bref runtimes:
 
-The most popular extra extensions are:
+- **Build it yourself**: follow [Custom extensions](#custom-extensions). You can publish it in your own repository for other users.
+- **Ask Bref to include it**: Bref adds and maintains extensions for [Bref Pro and Bref Enterprise](/support) customers and [GitHub sponsors](https://github.com/sponsors/mnapoli). [Contact us](/support) to check that the extension can be included.
+- **If you are the vendor of the extension**: read [Vendor sponsorship](/vendor-sponsorship).
 
-- **[mongodb](https://github.com/brefphp/extra-php-extensions/tree/master/layers/mongodb)** - MongoDB driver
-- **[sqlsrv](https://github.com/brefphp/extra-php-extensions/tree/master/layers/sqlsrv)** - Microsoft SQL Server driver (pdo_sqlsrv)
-- **[memcached](https://github.com/brefphp/extra-php-extensions/tree/master/layers/memcached)** - Memcached client
-- **[rdkafka](https://github.com/brefphp/extra-php-extensions/tree/master/layers/rdkafka)** - Apache Kafka client (librdkafka)
-- **[amqp](https://github.com/brefphp/extra-php-extensions/tree/master/layers/amqp)** - RabbitMQ and AMQP client
-- **[grpc](https://github.com/brefphp/extra-php-extensions/tree/master/layers/grpc)** and **[protobuf](https://github.com/brefphp/extra-php-extensions/tree/master/layers/protobuf)** - gRPC and Protocol Buffers
-- **[ldap](https://github.com/brefphp/extra-php-extensions/tree/master/layers/ldap)** - LDAP directory access
-- **[xdebug](https://github.com/brefphp/extra-php-extensions/tree/master/layers/xdebug)** - debugging and profiling
-- **[pcov](https://github.com/brefphp/extra-php-extensions/tree/master/layers/pcov)** - code coverage
-- **[blackfire](https://github.com/brefphp/extra-php-extensions/tree/master/layers/blackfire)**, **[datadog](https://github.com/brefphp/extra-php-extensions/tree/master/layers/datadog)**, **[newrelic](https://github.com/brefphp/extra-php-extensions/tree/master/layers/newrelic)** - APM and profiling agents
-
-And many more: [see the full list of extra extensions](https://github.com/brefphp/extra-php-extensions#available-layers). Contributions to add more PHP extensions are welcome.
-
-Not every extension is available for every PHP version (some are not published for PHP 8.5 yet). Check [the available layers](https://github.com/brefphp/extra-php-extensions/blob/master/layers.json) for your PHP version.
-
-> [!NOTE]
->
-> Bref extra extensions are contributed by the community. Feel free to contribute to the repository or get in touch for [Bref support](/support) if you want to ensure a specific extension is available and maintained.
-
-#### Using extra extensions with Lambda layers
-
-Install the `bref/extra-php-extensions` package, add its plugin to `serverless.yml` and reference the layer of each extension you need:
-
-```bash
-composer require bref/extra-php-extensions
-```
-
-```yml filename="serverless.yml" {3,10-11}
-plugins:
-    - ./vendor/bref/bref
-    - ./vendor/bref/extra-php-extensions
-
-functions:
-    api:
-        handler: public/index.php
-        runtime: php-84-fpm
-        layers:
-            - ${bref-extra:mongodb-php-84}
-            - ${bref-extra:memcached-php-84}
-```
-
-Use these `${bref-extra:…}` variables rather than copying layer ARNs: the ARNs follow updates of the `bref/extra-php-extensions` package.
-
-Keep in mind that AWS Lambda allows at most 5 layers per function, and that extra extensions are not available for ARM (`arm64`) yet.
-
-Layers also count toward the [250MB size limit](/docs/deploy#reducing-package-size) of Lambda functions. Some extensions are large: deploy without development dependencies (`composer install --no-dev`) to leave room for them.
-
-#### Using extra extensions with Docker
-
-If you [deploy using container images](../deploy/docker.mdx), each extra extension is also available as a Docker image (`bref/extra-mongodb-php-84`, `bref/extra-memcached-php-84`, etc.) that you can copy into your own image. [Read the "Extra PHP extensions" section of the Docker guide](../deploy/docker.mdx#extra-php-extensions).
+The layers and Docker images of [brefphp/extra-php-extensions](https://github.com/brefphp/extra-php-extensions) only support Bref v3.
 
 ### Custom extensions
 
@@ -255,9 +210,7 @@ aws lambda publish-layer-version --layer-name php-84-excimer --zip-file fileb://
 
 Then add the layer ARN returned by that command to the `layers` of your functions. The layer must be built for the same PHP version and architecture as your functions.
 
-If you [deploy using container images](../deploy/docker.mdx), you don't need a layer: add the build stage to your Dockerfile and copy the files into your image (`COPY --from=ext /tmp/excimer.so /opt/bref/extensions/excimer.so`, and the same for the `.ini` file).
-
-See [brefphp/extra-php-extensions](https://github.com/brefphp/extra-php-extensions/tree/master/layers) for more examples, including extensions that need system libraries.
+If you [deploy using container images](../deploy/docker.mdx), you don't need a layer: [build the extension in your Dockerfile](../deploy/docker.mdx#php-extensions).
 
 ## Custom vendor path
 

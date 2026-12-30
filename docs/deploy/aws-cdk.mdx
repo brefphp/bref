@@ -83,7 +83,7 @@ new PhpFpmFunction(this, 'Web', {
     phpVersion: '8.5',
     // Run on ARM processors: Bref picks the ARM layers
     architecture: Architecture.ARM_64,
-    // Extra layers, for example extra PHP extensions, are added after the PHP layer
+    // Extra layers, for example custom PHP extensions, are added after the PHP layer
     layers: [
         LayerVersion.fromLayerVersionArn(this, 'Redis', '<layer ARN>'),
     ],
@@ -92,7 +92,7 @@ new PhpFpmFunction(this, 'Web', {
 
 - `phpVersion`: `8.2`, `8.3`, `8.4` (default) or `8.5`.
 - `architecture`: `Architecture.X86_64` (default) or `Architecture.ARM_64`.
-- `layers`: extra layers, like [extra PHP extensions](/docs/environment/php#extra-extensions). Use the ARN of the layer for the same region, PHP version and architecture as the function.
+- `layers`: extra layers, like [custom PHP extensions](/docs/environment/php#custom-extensions). Use the ARN of the layer for the same region, PHP version and architecture as the function.
 
 ## Constructs
 
