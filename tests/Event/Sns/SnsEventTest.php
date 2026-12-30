@@ -33,6 +33,17 @@ class SnsEventTest extends TestCase
         ], $attributes['Test']->toArray());
     }
 
+    public function test subject is optional()
+    {
+        $event = json_decode(file_get_contents(__DIR__ . '/sns.json'), true);
+
+        $event['Records'][0]['Sns']['Subject'] = null;
+        $this->assertNull((new SnsEvent($event))->getRecords()[0]->getSubject());
+
+        unset($event['Records'][0]['Sns']['Subject']);
+        $this->assertNull((new SnsEvent($event))->getRecords()[0]->getSubject());
+    }
+
     public function test invalid event()
     {
         $this->expectException(InvalidLambdaEvent::class);
