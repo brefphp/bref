@@ -36,10 +36,12 @@ class SnsRecord
 
     /**
      * Optional parameter to be used as the "Subject" line when the message is delivered to email endpoints. This field will also be included, if present, in the standard JSON messages delivered to other endpoints.
+     *
+     * Returns null if the message was published without a subject.
      */
-    public function getSubject(): string
+    public function getSubject(): ?string
     {
-        return $this->record['Sns']['Subject'];
+        return $this->record['Sns']['Subject'] ?? null;
     }
 
     /**
