@@ -43,6 +43,14 @@ The main risks with this approach are memory leaks and global state. If your app
 
 Services that keep state between requests must reset it by implementing Symfony's `ResetInterface` (or the `kernel.reset` tag). Some bundles do not, for example EasyAdmin ([symfony-bridge#58](https://github.com/brefphp/symfony-bridge/issues/58)) and KnpPaginatorBundle ([symfony-bridge#59](https://github.com/brefphp/symfony-bridge/issues/59)). Test your application with several consecutive requests before deploying it to production.
 
+## Getting the user IP
+
+In worker mode behind CloudFront, `Request::getClientIp()` returns one of CloudFront's IP addresses. Use the [`BREF_CLIENT_IP` variable](../runtimes/fpm-runtime.mdx#client-ip-address) instead:
+
+```php
+$clientIp = $request->server->get('BREF_CLIENT_IP');
+```
+
 ## Custom bootstrap file
 
 If you do not have a `public/index.php` file, you can create a file that returns the kernel (or any PSR-11 container), for example `kernel.php` at the root of the project:

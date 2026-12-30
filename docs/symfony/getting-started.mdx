@@ -263,13 +263,18 @@ You can get more details in the [Symfony documentation](https://symfony.com/doc/
 
 ### Getting the user IP
 
-**When using CloudFront** on top of API Gateway, `Request::getClientIp()` returns one of CloudFront's IP addresses. **When using Function URLs**, clients can choose the IP address it returns.
+With the configuration above, `Request::getClientIp()` returns [the IP address of the client provided by Bref](../runtimes/fpm-runtime.mdx#client-ip-address), with and without CloudFront.
 
-In both cases, use the [`BREF_CLIENT_IP` variable](../runtimes/fpm-runtime.mdx#client-ip-address) to get the IP address of the client:
+This requires the `Bref\SymfonyBridge\BrefSymfonyBridgeBundle` bundle. Symfony Flex adds it to `config/bundles.php` when installing `bref/symfony-bridge`. If it is missing from that file, add it:
 
-```php
-$clientIp = $request->server->get('BREF_CLIENT_IP');
+```php filename="config/bundles.php"
+return [
+    // ...
+    Bref\SymfonyBridge\BrefSymfonyBridgeBundle::class => ['all' => true],
+];
 ```
+
+If you set other addresses in `trusted_proxies` (e.g. the ones of a CDN), Symfony finds the IP address of the client in the `X-Forwarded-For` header instead.
 
 ## Sessions
 
