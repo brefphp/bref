@@ -2,7 +2,35 @@
 
 To use [Tideways](https://tideways.com/?ref=bref) with Bref, we first need to [create a Tideways account](https://app.tideways.io/register/).
 
-Next, we will need to set up two pieces:
+The Tideways PHP extension and the Tideways daemon are included in Bref runtimes. Setting the `TIDEWAYS_APIKEY` environment variable enables the extension and runs the daemon in Lambda, next to PHP:
+
+```yml filename="serverless.yml"
+provider:
+    # ...
+    environment:
+        # Read about setting secrets in serverless.yml: https://bref.sh/docs/environment/variables#secrets
+        TIDEWAYS_APIKEY: '...'
+        # Name of the service in the Tideways UI
+        # https://support.tideways.com/documentation/setup/configuration/services.html
+        TIDEWAYS_SERVICE: ${self:service}
+        # Environment in the Tideways UI (default: production)
+        TIDEWAYS_ENVIRONMENT: ${sls:stage}
+        # 10% sample rate for the example, adjust to your needs
+        # https://support.tideways.com/documentation/setup/configuration/sampling.html
+        TIDEWAYS_TRACE_SAMPLE_RATE: 10
+```
+
+Redeploy the application, with `bref deploy` (Bref Cloud) or `serverless deploy` (Serverless CLI). Metrics for your application should then show up in Tideways.
+
+Some things to know:
+
+- The daemon sends data to tideways.com: functions in a VPC need internet access (a [NAT](/docs/environment/database#vpc-databases-private-network)).
+- All the execution environments of a Lambda function show up as one server in Tideways, named after the function.
+- It requires the latest version of the `bref/bref` package.
+
+## Running the daemon on EC2
+
+Instead of running the daemon in Lambda, the daemon can run on an EC2 instance in a VPC, with the PHP extension sending its data there:
 
 - the Tideways PHP extension must be added to the PHP application running on Lambda
 - the Tideways daemon must be started in an EC2 server instance
@@ -13,13 +41,13 @@ Indeed, the PHP extension runs in the same process as the PHP application and co
 
 The connection between the PHP extension and the daemon needs to be secured. This is why the PHP lambda and the EC2 instance need to run in a VPC (virtual private network), and the EC2 instance should only be reachable from inside the VPC.
 
-## Complete example
+### Complete example
 
 The sections below describe how to set up the daemon and PHP extension manually.
 
 Alternatively, you can have a look at a complete and deployable example: [github.com/tideways/bref-tideways-example](https://github.com/tideways/bref-tideways-example). In this example, we deploy the PHP application, the VPC and the daemon in one command via `serverless.yml`.
 
-## Setting up the daemon
+### Setting up the daemon
 
 Assuming we already have a VPC set up (the [serverless-vpc-plugin](https://github.com/smoketurner/serverless-vpc-plugin) is a good solution to create one), the daemon must be started in the VPC.
 
@@ -44,7 +72,7 @@ Assuming we already have a VPC set up (the [serverless-vpc-plugin](https://githu
 
 Once the daemon has started, copy its "Private IP DNS name", we will use it to configure the PHP application.
 
-## Setting up the PHP application
+### Setting up the PHP application
 
 The Tideways PHP extension is included in Bref runtimes, disabled by default. Enable it in `php/conf.d/php.ini`:
 
@@ -52,7 +80,7 @@ The Tideways PHP extension is included in Bref runtimes, disabled by default. En
 extension=tideways
 ```
 
-Next, we can configure the Tideways extension via environment variables:
+Next, we can configure the Tideways extension via environment variables (setting `TIDEWAYS_CONNECTION` keeps Bref from running the daemon in Lambda):
 
 ```yml
 provider:
