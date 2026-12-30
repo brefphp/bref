@@ -139,7 +139,7 @@ Runs a console command (Artisan, Symfony Console…) in the deployed application
 bref command --env=prod "migrate --force"
 ```
 
-On Lambda, a shell runs this string: it interprets `$` once more, after the shell of your computer. To pass a `$` to the command, put its argument in single quotes, and escape the `$` for your own shell:
+To pass a `$` to the command, escape it for the shell of your computer:
 
 ```shell
 bref command --env=prod "tinker --execute='\$user = User::first(); echo \$user->email;'"

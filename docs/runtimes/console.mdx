@@ -72,6 +72,8 @@ In our example, the following command would run in Lambda when invoked with such
 php the-php-script-to-run.php arg1 arg2 --option1=foo
 ```
 
+Arguments that contain spaces must be quoted, like in a terminal: `"arg1 --name='John Doe'"`. The command does not run in a shell: environment variables (`$FOO`), `$(...)`, pipes, redirections and `&&` are passed to the script as plain text.
+
 ### Cron
 
 Read the dedicated documentation for [running cron tasks on AWS Lambda](../use-cases/cron.mdx).
@@ -105,8 +107,6 @@ To manually run a console command on AWS Lambda, run the following command on yo
         $ bref command --env=prod "db:dump --file='/tmp/dump.sql' --verbose"
         # ...
         ```
-
-        A shell runs the string on Lambda: to pass a `$` to the command, see [`bref command`](../cloud-cli.mdx#bref-command).
 
         The `bref command` command can be used to run CLI commands in Lambda from your machine, but can also be used in CI/CD to run DB migrations for example.
 

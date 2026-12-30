@@ -8,6 +8,7 @@ use Bref\ConsoleRuntime\Main;
 use Bref\Listener\BrefEventSubscriber;
 use Bref\Test\RuntimeTestCase;
 use Bref\Test\Server;
+use InvalidArgumentException;
 use Psr\Http\Message\RequestInterface;
 
 class MainTest extends RuntimeTestCase
@@ -209,6 +210,51 @@ class MainTest extends RuntimeTestCase
         $result = json_decode($eventResponse->getBody()->__toString(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertEquals(0, $result['exitCode']);
         $this->assertStringEndsWith('€€€', $result['output']);
+    }
+
+    public function test the command is not interpreted by a shell()
+    {
+        $this->givenAnEvent('print-arguments $HOME $(date) `date` *; date && date | cat > /dev/null');
+
+        try {
+            Main::run();
+        } catch (\Throwable) {
+            // Needed because `run()` is an infinite loop and will fail eventually
+        }
+
+        $this->assertInvocationResult([
+            'exitCode' => 0,
+            'output' => '["$HOME","$(date)","`date`","*;","date","&&","date","|","cat",">","/dev/null"]',
+        ]);
+    }
+
+    public function test the error output is in the output in the right order()
+    {
+        $this->givenAnEvent('stderr');
+
+        try {
+            Main::run();
+        } catch (\Throwable) {
+            // Needed because `run()` is an infinite loop and will fail eventually
+        }
+
+        $this->assertInvocationResult([
+            'exitCode' => 0,
+            'output' => "1\n2\n3\n",
+        ]);
+    }
+
+    public function test an unclosed quote fails the invocation()
+    {
+        $this->givenAnEvent("print-arguments 'foo");
+
+        try {
+            Main::run();
+        } catch (\Throwable) {
+            // Needed because `run()` is an infinite loop and will fail eventually
+        }
+
+        $this->assertInvocationErrorResult(InvalidArgumentException::class, 'The command has an opening quote without a closing quote');
     }
 
     private function streamedResponse(): RequestInterface
