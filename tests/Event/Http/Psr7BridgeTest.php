@@ -112,6 +112,93 @@ class Psr7BridgeTest extends CommonHttpTest
         self::assertSame("Notes text\n", $documents[0]['preview']->getStream()->getContents());
     }
 
+    #[DataProvider('provideMethodsWithABody')]
+    public function test form data is parsed for other methods with a body(string $method)
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => $method,
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'body' => 'foo=bar&bim[]=baz',
+        ]), Context::fake());
+
+        self::assertSame(['foo' => 'bar', 'bim' => ['baz']], $request->getParsedBody());
+        self::assertSame('foo=bar&bim[]=baz', $request->getBody()->getContents());
+    }
+
+    #[DataProvider('provideMethodsWithABody')]
+    public function test multipart fields and files are parsed for other methods with a body(string $method)
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => $method,
+            'headers' => ['Content-Type' => 'multipart/form-data; boundary=testBoundary'],
+            'body' => "--testBoundary\r\nContent-Disposition: form-data; name=\"foo\"\r\n\r\nbar\r\n"
+                . "--testBoundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\n\r\nabc\r\n"
+                . "--testBoundary--\r\n",
+        ]), Context::fake());
+
+        self::assertSame(['foo' => 'bar'], $request->getParsedBody());
+        $file = $request->getUploadedFiles()['file'];
+        self::assertSame('a.txt', $file->getClientFilename());
+        self::assertSame('abc', $file->getStream()->getContents());
+    }
+
+    #[DataProvider('provideRequestsWithoutAFormContentType')]
+    public function test the body is not parsed without a form content type for other methods(string $method, ?string $contentType)
+    {
+        $body = "--testBoundary\r\nContent-Disposition: form-data; name=\"foo\"\r\n\r\nbar\r\n--testBoundary--\r\n";
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => $method,
+            'headers' => $contentType === null ? [] : ['Content-Type' => $contentType],
+            'body' => $body,
+        ]), Context::fake());
+
+        self::assertNull($request->getParsedBody());
+        self::assertSame($body, $request->getBody()->getContents());
+    }
+
+    #[DataProvider('provideMethodsWithFormData')]
+    public function test null bytes in form data are kept like PHP does(string $method)
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'httpMethod' => $method,
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'body' => "a=1&b=x\0y&c=2",
+        ]), Context::fake());
+
+        self::assertSame(['a' => '1', 'b' => "x\0y", 'c' => '2'], $request->getParsedBody());
+        self::assertSame("a=1&b=x\0y&c=2", $request->getBody()->getContents());
+    }
+
+    public static function provideMethodsWithABody(): array
+    {
+        return [
+            ['PUT'],
+            ['PATCH'],
+            ['DELETE'],
+            ['QUERY'],
+        ];
+    }
+
+    public static function provideRequestsWithoutAFormContentType(): array
+    {
+        return [
+            ['PUT', null],
+            ['PATCH', null],
+            ['DELETE', null],
+            ['QUERY', null],
+            ['PUT', 'application/json'],
+            ['PUT', 'multipart/mixed; boundary=testBoundary'],
+        ];
+    }
+
+    public static function provideMethodsWithFormData(): array
+    {
+        return [
+            ['POST'],
+            ['PUT'],
+        ];
+    }
+
     #[DataProvider('provideMalformedMultipartBodies')]
     public function test malformed multipart bodies are ignored like PHP does(string $contentType, string $body)
     {
@@ -322,6 +409,17 @@ class Psr7BridgeTest extends CommonHttpTest
         $process->mustRun();
 
         self::assertSame('[{"foo":"bar"},0]', $process->getOutput());
+    }
+
+    public function test the client IP is in the server parameters()
+    {
+        $request = Psr7Bridge::convertRequest(new HttpRequestEvent([
+            'version' => '2.0',
+            'headers' => ['x-forwarded-for' => '1.2.3.4'],
+            'requestContext' => ['http' => ['method' => 'GET', 'sourceIp' => '203.0.113.10']],
+        ]), Context::fake());
+
+        self::assertSame('203.0.113.10', $request->getServerParams()['BREF_CLIENT_IP']);
     }
 
     public function test uploaded files are deleted by the cleanup()

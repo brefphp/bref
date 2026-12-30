@@ -47,6 +47,7 @@ final class Psr7Bridge
             'HTTP_HOST' => $headers['host'] ?? null,
             'REMOTE_ADDR' => $event->getSourceIp(),
             'REMOTE_PORT' => $event->getRemotePort(),
+            'BREF_CLIENT_IP' => $event->getClientIp(),
             'REQUEST_TIME' => time(),
             'REQUEST_TIME_FLOAT' => microtime(true),
             'REQUEST_URI' => $event->getUri(),
@@ -118,13 +119,14 @@ final class Psr7Bridge
     private static function parseBodyAndUploadedFiles(HttpRequestEvent $event, string $awsRequestId): array
     {
         $contentType = $event->getContentType();
-        if ($contentType === null || $event->getMethod() !== 'POST') {
+        if ($contentType === null || ! self::canHaveFormData($event)) {
             return [[], null];
         }
 
         if (str_starts_with($contentType, 'application/x-www-form-urlencoded')) {
             $parsedBody = [];
-            parse_str($event->getBody(), $parsedBody);
+            // PHP keeps null bytes in $_POST, but parse_str() stops at the first one (and throws since PHP 8.6)
+            parse_str(str_replace("\0", '%00', $event->getBody()), $parsedBody);
             return [[], $parsedBody];
         }
 
@@ -140,6 +142,32 @@ final class Psr7Bridge
             // PHP ignores these instead of failing the request, so we do the same
             return [[], null];
         }
+    }
+
+    private static function canHaveFormData(HttpRequestEvent $event): bool
+    {
+        if ($event->getMethod() === 'POST') {
+            return true;
+        }
+
+        // PHP only fills $_POST and $_FILES for POST requests, but PSR-7 lets us parse the body of other methods.
+        // These are the methods Symfony (and Laravel) parses on a traditional server.
+        if (! in_array($event->getMethod(), ['PUT', 'PATCH', 'DELETE', 'QUERY'], true)) {
+            return false;
+        }
+
+        // HttpRequestEvent defaults to a form content type when the header is missing.
+        // The body of these requests is often not a form (e.g. a raw file), so we need the actual header.
+        $rawEvent = $event->toArray();
+        $headers = array_change_key_case($rawEvent['multiValueHeaders'] ?? $rawEvent['headers'] ?? [], CASE_LOWER);
+
+        if (! isset($headers['content-type'])) {
+            return false;
+        }
+
+        $mediaType = rtrim(explode(';', (string) $event->getContentType())[0]);
+
+        return in_array($mediaType, ['application/x-www-form-urlencoded', 'multipart/form-data'], true);
     }
 
     /**

@@ -7,7 +7,7 @@
     "test": "node --test \"src/**/*.test.js\""
   },
   "dependencies": {
-    "@aws-sdk/client-cloudwatch": "^3.1191.0",
+    "@aws-sdk/client-cloudwatch": "^3.1196.0",
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
     "@octokit/graphql": "^7.1.1",
@@ -17,6 +17,7 @@
     "nextra-theme-docs": "^4.6.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
     "sharp": "^0.35.6"
   },
   "devDependencies": {

@@ -1,0 +1,381 @@
+---
+title: Deploying with bref.php (beta)
+description: "bref.php is a new way to deploy Laravel and Symfony applications to AWS Lambda with Bref v4 and Bref Cloud: a simpler configuration, faster deployments, and migrations that run before the new code receives traffic."
+---
+
+import { DeploymentSteps } from '../../src/components/bref-php/DeploymentSteps';
+import { SyntaxComparison } from '../../src/components/bref-php/SyntaxComparison';
+
+# Deploying with bref.php (beta)
+
+`bref.php` is a new way to deploy Laravel and Symfony applications with [Bref v4](/news/09-december-2026#bref-v4-beta-php-runtimes-managed-by-bref). A PHP file describes the application, and Bref Cloud deploys it to your AWS account. It replaces `serverless.yml`, the `serverless` CLI and its plugins.
+
+> [!NOTE]
+>
+> It is in beta: the format can still change, and we want [your feedback](#feedback) before making it stable. `serverless.yml` is still supported in Bref v4, you do not have to migrate.
+
+## A minimal Laravel application
+
+A website with its assets, Artisan and file storage:
+
+<SyntaxComparison brefLines={14} serverlessLines={59} serverlessNote="+ the Lift plugin">
+
+```php
+<?php
+
+use Bref\Cloud;
+use Bref\Cloud\Laravel;
+
+require __DIR__ . '/vendor/autoload.php';
+
+Cloud::team('acme');
+
+new Laravel(
+    name: 'demo',
+    php: '8.5',
+    region: 'eu-west-3',
+);
+```
+
+```yml
+service: demo
+
+bref:
+    team: acme
+
+provider:
+    name: aws
+    region: eu-west-3
+    environment:
+        APP_ENV: ${sls:stage}
+        APP_KEY: ${ssm:/demo/${sls:stage}/APP_KEY}
+        APP_URL: ${construct:website.url}
+        LOG_CHANNEL: stderr
+        LOG_STDERR_FORMATTER: Bref\Monolog\CloudWatchFormatter
+        SESSION_DRIVER: cookie
+        FILESYSTEM_DISK: s3
+        AWS_BUCKET: ${construct:storage.bucketName}
+
+functions:
+    web:
+        handler: public/index.php
+        runtime: php-85-fpm
+        timeout: 28
+        events:
+            - httpApi: '*'
+    artisan:
+        handler: artisan
+        runtime: php-85-console
+        timeout: 600
+
+constructs:
+    website:
+        type: server-side-website
+        assets:
+            '/build/*': public/build
+            '/favicon.ico': public/favicon.ico
+            '/robots.txt': public/robots.txt
+    storage:
+        type: storage
+        allowAcl: true
+
+package:
+    patterns:
+        - '!.env'
+        - '!node_modules/**'
+        - '!public/storage'
+        - '!resources/assets/**'
+        - '!resources/css/**'
+        - '!resources/images/**'
+        - '!resources/js/**'
+        - '!storage/**'
+        - '!tests/**'
+        - '!database/*.sqlite'
+        - '!public/build/**'
+        - 'public/build/manifest.json'
+
+plugins:
+    - ./vendor/bref/bref
+    - serverless-lift
+```
+
+</SyntaxComparison>
+
+## A standard Laravel application
+
+A Laravel application with a database, a queue and the scheduler:
+
+<SyntaxComparison brefLines={17} serverlessLines={83} serverlessNote="+ the Lift plugin">
+
+```php
+<?php
+
+use Bref\Cloud;
+use Bref\Cloud\Laravel;
+
+require __DIR__ . '/vendor/autoload.php';
+
+Cloud::team('acme');
+
+$app = new Laravel(
+    name: 'demo',
+    php: '8.5',
+    region: 'eu-west-3',
+    scheduler: true,
+);
+$app->useDatabase('demo');
+$app->addQueue();
+```
+
+```yml
+service: demo
+
+bref:
+    team: acme
+
+provider:
+    name: aws
+    region: eu-west-3
+    environment:
+        APP_ENV: ${sls:stage}
+        APP_KEY: ${ssm:/demo/${sls:stage}/APP_KEY}
+        APP_URL: ${construct:website.url}
+        LOG_CHANNEL: stderr
+        LOG_STDERR_FORMATTER: Bref\Monolog\CloudWatchFormatter
+        SESSION_DRIVER: cookie
+        FILESYSTEM_DISK: s3
+        AWS_BUCKET: ${construct:storage.bucketName}
+        QUEUE_CONNECTION: sqs
+        SQS_QUEUE: ${construct:jobs.queueUrl}
+        DB_CONNECTION: mysql
+        DB_HOST: <database host>
+        DB_PORT: 3306
+        DB_DATABASE: demo
+        DB_USERNAME: <database user>
+        DB_PASSWORD: ${ssm:/demo/${sls:stage}/DB_PASSWORD}
+    vpc:
+        securityGroupIds:
+            - <security group>
+        subnetIds:
+            - <subnet 1>
+            - <subnet 2>
+
+functions:
+    web:
+        handler: public/index.php
+        runtime: php-85-fpm
+        timeout: 28
+        events:
+            - httpApi: '*'
+    artisan:
+        handler: artisan
+        runtime: php-85-console
+        timeout: 600
+        events:
+            - schedule:
+                  rate: rate(1 minute)
+                  input: '"schedule:run"'
+
+constructs:
+    website:
+        type: server-side-website
+        assets:
+            '/build/*': public/build
+            '/favicon.ico': public/favicon.ico
+            '/robots.txt': public/robots.txt
+    storage:
+        type: storage
+        allowAcl: true
+    jobs:
+        type: queue
+        worker:
+            handler: Bref\LaravelBridge\Queue\QueueHandler
+            runtime: php-85
+            timeout: 900
+
+package:
+    patterns:
+        - '!.env'
+        - '!node_modules/**'
+        - '!public/storage'
+        - '!resources/assets/**'
+        - '!resources/css/**'
+        - '!resources/images/**'
+        - '!resources/js/**'
+        - '!storage/**'
+        - '!tests/**'
+        - '!database/*.sqlite'
+        - '!public/build/**'
+        - 'public/build/manifest.json'
+
+plugins:
+    - ./vendor/bref/bref
+    - serverless-lift
+```
+
+</SyntaxComparison>
+
+With `bref.php`, `bref deploy` creates:
+
+- the website, behind CloudFront
+- the assets on S3
+- a private S3 bucket for the files of the application
+- a function for CLI commands and the scheduler
+- an SQS queue, its worker and its dead letter queue
+- the environment variables and the AWS permissions that connect all of this
+
+The database is created beforehand in Bref Cloud. Its migrations run on every deployment. With `serverless.yml`, the migrations are a separate command.
+
+## Why a new deployment system
+
+`bref.php` is simpler and describes the application: a website, queues, a database, a domain.
+
+`serverless.yml` is more verbose and lower level. You have to know which AWS resources a Laravel or Symfony application needs (functions, events, permissions) and how to connect them.
+
+With `bref.php`, deployments have also been optimized and follow this order:
+
+1. Update the infrastructure, only if it changed.
+2. Upload the new assets (JavaScript, CSS, images…).
+3. Create a new version of every function (new code), without traffic.
+4. Run the DB migrations and your own commands on the new version.
+5. Start an instance of the website, so that it is warm.
+6. Switch the traffic to the new version: website, workers and scheduler.
+
+<DeploymentSteps />
+
+The traffic switches 1 to 2 seconds after the last migration. During that time, the previous code runs with the new database schema, so migrations should still be backward-compatible.
+
+If a migration fails, or if PHP cannot start with the new version, the deployment stops and the previous version keeps receiving the traffic.
+
+Your own commands can also check the new version before it is live. When a command fails, the deployment stops:
+
+```php filename="bref.php"
+$app->beforeDeploy('app:health-check');
+```
+
+`app:health-check` is a command that you write, for example to check that the application can reach its database and its APIs.
+
+## Comparison with serverless.yml
+
+<div className="bref-php-comparison">
+
+| | `serverless.yml` | `bref.php` |
+|---|---|---|
+| Configuration | YAML, describes AWS resources | PHP, describes the application |
+| Needed to deploy | Node, `osls`, plugins | PHP, the `bref` CLI, a Bref Cloud account |
+| Deploying code changes only | 40 s | **15 s** |
+| Changing the configuration | 45 s and up | 55 s and up |
+| Requests that fail during a deployment | None | None |
+| DB migrations | A separate command, after the new code is live | Automatic, before traffic shifts to the new code |
+| Delay between code deploy and DB migrations | 15 s or more | 1 to 2 s |
+| When a migration fails | Code is deployed without DB migrations | Deployment stops, the previous code stays live |
+| Deployment hooks | No | Yes, commands can run with the new code while the old code is still active |
+| First request after a deployment | Cold start: 1.3 s | One instance is already warm: 0.5 s |
+| CloudFront and assets | Configured via the "Lift" plugin | Automatic |
+| Secrets | Referenced one by one in the config | Set as environment variables automatically |
+| Frameworks | Any PHP application | Laravel and Symfony (for now) |
+| Custom CloudFormation code | **Yes** | **Yes** |
+| Works without Bref Cloud | **Yes** | No |
+
+</div>
+
+## Bref Cloud deploys
+
+**Deploying with `bref.php` requires Bref Cloud,** which means part of the deployment is not 100% open source. The runtimes, the `bref/bref` package (which contains the `bref.php` classes), and the Laravel and Symfony integrations are open source. The part that turns `bref.php` into AWS resources and runs the deployment is in Bref Cloud, which is not open source.
+
+We keep this part closed because Bref Cloud funds the development of Bref, including everything that is open source. This deployment system took many months (even years) of research and development, started in 2024.
+
+That being said, **Bref Cloud uses standard CloudFormation under the hood**, just like `serverless.yml`. That means:
+
+- **no vendor lock-in:** if you disconnect Bref Cloud, you keep the CloudFormation stacks and templates and can continue deploying with them
+- **transparent configuration:** you can inspect all configuration and AWS resources deployed via Bref Cloud
+
+What does not change:
+
+- your applications run in your AWS account, on the same open-source PHP runtimes
+- they do not need Bref Cloud to run: if Bref Cloud is down, the applications keep working
+- the resources are in a CloudFormation stack that you can read in the AWS console
+- `serverless.yml` stays supported, and 100% open source
+
+## Deploying
+
+[Install the `bref` CLI and connect it to Bref Cloud](./cloud-getting-started.mdx), then deploy an environment:
+
+```bash
+bref deploy --env=prod
+```
+
+**You do not need AWS credentials on your machine, nor in CI:** Bref Cloud deploys with its own access to your AWS account. The CLI only needs to be connected to Bref Cloud, with `bref login` or a [`BREF_TOKEN`](./cloud-getting-started.mdx#connecting-the-cli) environment variable. This also applies to previews and secrets.
+
+### Preview
+
+`--preview` shows what a deployment would create, update, replace and delete in AWS, without deploying:
+
+```bash
+bref deploy --env=prod --preview
+```
+
+The preview also reads the SSM parameters that `variables` references (`'STRIPE_SECRET' => '${ssm:/shared/stripe-secret}'`), and fails if one of them does not exist. For an environment that is not deployed yet, it only says that everything will be created.
+
+### Replacing a serverless.yml deployment
+
+`bref.php` can replace an application deployed with `serverless.yml` and Bref Cloud, in the same CloudFormation stack. **The resources that are not in `bref.php` are deleted with their data**, so the first deployment is refused without `--force`:
+
+1. Run `bref deploy --env=prod --preview`. It lists what would be deleted, and how to keep it with `reuseResources()` and `addCloudFormation()`.
+2. Change `bref.php` and run the preview again, until it deletes nothing that you want to keep.
+3. Run `bref deploy --env=prod --force`.
+
+The next deployments do not need `--force`. The [migration guide](https://github.com/brefphp/bref/blob/4.x/resources/boost/skills/migrate-to-bref-php/SKILL.md) covers every step, and AI agents can follow it.
+
+## Database
+
+`useDatabase()` uses a database [created in Bref Cloud](./environment/database.mdx), in the same AWS account and region:
+
+```php filename="bref.php"
+$app->useDatabase('demo');
+```
+
+With Laravel, `useDsqlDatabase()` creates an [Aurora DSQL](./environment/database-dsql.mdx) database for each environment, on its first deployment:
+
+```bash
+composer require bref/laravel-dsql
+```
+
+```php filename="bref.php"
+$app->useDsqlDatabase();
+```
+
+The database is named after the application and the environment, for example `demo-prod`. If an Aurora DSQL database with this name already exists in Bref Cloud, it is used instead. `bref remove` deletes the databases that `useDsqlDatabase()` created, with their environment.
+
+Both set the `DB_*` environment variables (`DATABASE_URL` with Symfony), and run the migrations on every deployment. To run the migrations yourself, set `migrate: false`.
+
+## Custom domains
+
+```php filename="bref.php"
+if (Cloud::environment() === 'prod') {
+    $app->domain(['example.com', 'www.example.com']);
+}
+```
+
+1. In the AWS account of the environment, create a certificate in AWS Certificate Manager that covers every domain, **in the `us-east-1` region** (whatever the region of the application), and validate it.
+2. Deploy. Bref Cloud finds the certificate.
+3. Point each domain at the "DNS target" that `bref info --env=prod` shows: with a `CNAME` record, or an `ALIAS` record for a root domain.
+
+A domain can only be on one CloudFront distribution. If it is already on the one of a `serverless.yml` deployment, keep that distribution with `reuseResources()`: the [preview](#preview) suggests how.
+
+The first domain becomes the `APP_URL` of the application (`DEFAULT_URI` with Symfony).
+
+## Not supported yet
+
+- applications without Laravel or Symfony
+- web responses longer than 58 seconds, streaming included
+- redirecting `www` to the main domain (or the opposite)
+- provisioned concurrency
+- AWS WAF and custom error pages on the CloudFront distribution
+- with Symfony: Aurora DSQL, Symfony Scheduler
+
+All other features that Bref offers are supported in `bref.php` configuration.
+
+## Feedback
+
+Please [open an issue](https://github.com/brefphp/bref/issues) or send feedback directly on [Slack](https://bref.sh/slack).

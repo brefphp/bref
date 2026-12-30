@@ -23,7 +23,9 @@ class KinesisRecord
 
     public function getApproximateArrivalTime(): DateTimeImmutable
     {
-        return DateTimeImmutable::createFromFormat('U.u', (string) $this->record['kinesis']['approximateArrivalTimestamp']);
+        $timestamp = (string) $this->record['kinesis']['approximateArrivalTimestamp'];
+
+        return DateTimeImmutable::createFromFormat(str_contains($timestamp, '.') ? 'U.u' : 'U', $timestamp);
     }
 
     public function getData(): array

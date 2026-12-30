@@ -1,44 +1,28 @@
+import Markdown from 'react-markdown';
 import Breadcrumbs from '../Breadcrumbs';
 import { getReleases } from '../../github/releases';
+import { useMDXComponents } from '../../../mdx-components';
 
-function renderMarkdown(markdown) {
-    // Remove Full Changelog links since the repo is private (handle both bold and non-bold versions)
-    let cleaned = markdown
-        .replace(/\*\*Full Changelog\*\*: https:\/\/github\.com\/brefphp\/xray-integration\/compare\/[^\s\n]+/g, '')
-        .replace(/Full Changelog: https:\/\/github\.com\/brefphp\/xray-integration\/compare\/[^\s\n]+/g, '');
+// The release notes are rendered with the same components as the docs pages.
+// Their headings are shifted down: h1 is the page title and h2 the version.
+const { h2: VersionHeading, h3, h4, h5, h6, ...components } = useMDXComponents();
+const releaseNotesComponents = Object.fromEntries(
+    Object.entries({ ...components, h1: h3, h2: h3, h3: h4, h4: h5, h5: h6, h6 })
+        // Drop the `node` prop added by react-markdown, else it ends up as an HTML attribute
+        .map(([name, Component]) => [name, ({ node, ...props }) => <Component {...props} />])
+);
 
-    // Simple markdown to HTML conversion
-    let html = cleaned
-        // Headers
-        .replace(/^#### (.+)$/gm, '<h4>$1</h4>')
-        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-        .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-        .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-        // Bold and italic
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-        // Code blocks and inline code
-        .replace(/```[\s\S]*?```/g, (match) => {
-            const code = match.slice(3, -3).trim();
-            return `<pre><code>${code}</code></pre>`;
-        })
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        // Links
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-        // Line breaks and paragraphs
-        .replace(/\n\n/g, '</p><p>')
-        .replace(/\n/g, '<br/>')
-        // Lists
-        .replace(/^\* (.+)$/gm, '<li>$1</li>')
-        .replace(/^- (.+)$/gm, '<li>$1</li>')
-        .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+function ReleaseNotes({ body }) {
+    // Remove the "Full Changelog" links since the repository is private
+    const markdown = (body || '')
+        .replace(/(\*\*)?Full Changelog(\*\*)?: https:\/\/github\.com\/brefphp\/xray-integration\/\S+/g, '')
+        .trim();
 
-    // Wrap in paragraph tags if not already wrapped
-    if (!html.startsWith('<')) {
-        html = '<p>' + html + '</p>';
-    }
-
-    return html;
+    return (
+        <Markdown components={releaseNotesComponents}>
+            {markdown || 'No release notes provided.'}
+        </Markdown>
+    );
 }
 
 export default async function Changelog() {
@@ -88,14 +72,13 @@ export default async function Changelog() {
             <div className="mt-8">
             {releases.map(release => (
                 <div key={release.id} className="mb-12">
-                    <h2 className="text-2xl font-bold mb-2">
+                    <VersionHeading>
                         {release.name || release.tagName}
-                    </h2>
-                    <p className="text-sm text-gray-500 mb-4">
+                    </VersionHeading>
+                    <p className="text-sm text-gray-500 mt-2 mb-4">
                         {release.formattedDate}
                     </p>
-                    <div className="prose prose-sm max-w-none"
-                         dangerouslySetInnerHTML={{ __html: renderMarkdown(release.body || 'No release notes provided.') }} />
+                    <ReleaseNotes body={release.body} />
                 </div>
             ))}
             </div>

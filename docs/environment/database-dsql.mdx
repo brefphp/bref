@@ -50,7 +50,7 @@ Prefer [an RDS or Aurora Serverless database](./database.mdx) for:
 
         <Image className="mt-3" src={cloudDsqlCreate} alt="Bref Cloud create Aurora DSQL database form" style={{maxWidth: 500}} />
 
-        Aurora DSQL has no snapshots: Bref Cloud backs up the database every day with [AWS Backup](https://aws.amazon.com/backup/), and keeps the backups 7 days by default (set 0 to disable daily backups). Every backup is a full copy of the data, billed per GB: the form estimates what the database will cost, backups included. Bref Cloud also takes a final backup when the database is deleted.
+        The database can be [restored to any point in time](#restoring-the-database) over the last 7 days by default (up to 35 days, set 0 to disable it). AWS bills the size of the database plus the changes made over that period: the form estimates what the database will cost, point-in-time recovery included. Bref Cloud also takes a final backup with [AWS Backup](https://aws.amazon.com/backup/) when the database is deleted.
 
         Once the database is created, its page shows its endpoint and the configuration to add to `serverless.yml`.
     </Tabs.Tab>
@@ -58,14 +58,14 @@ Prefer [an RDS or Aurora Serverless database](./database.mdx) for:
         Create a cluster in the region of your application:
 
         ```bash
-        aws dsql create-cluster --region us-east-1 --deletion-protection-enabled
+        aws dsql create-cluster --region us-east-1 --deletion-protection-enabled --recovery-period-in-days 7
         ```
 
         The command returns the identifier of the cluster and its endpoint: `<cluster-id>.dsql.<region>.on.aws`.
 
         Creating the cluster outside of `serverless.yml` keeps its data independent from the application: removing the application does not delete the database.
 
-        Aurora DSQL has no automatic backups: back up the cluster [with AWS Backup](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/backup-aurora-dsql.html).
+        With `--recovery-period-in-days`, the database can be [restored to any point in time](#restoring-the-database) over the last 1 to 35 days. It is disabled by default. AWS bills the size of the database plus the changes made over that period.
     </Tabs.Tab>
 </Tabs>
 
@@ -248,11 +248,23 @@ $pdo = AuroraDsql::connect(new DsqlConfig(host: '<cluster-id>.dsql.<region>.on.a
 
 The Lambda function needs the same `dsql:DbConnectAdmin` permission as in the Laravel example above. The application then has to deal with [the differences with PostgreSQL](#differences-with-postgresql) itself, for example by retrying the transactions that conflict.
 
+## Restoring the database
+
+With point-in-time recovery, the database can be restored to any second of the recovery period:
+
+1. In the [Aurora DSQL console](https://console.aws.amazon.com/dsql/home), open the cluster, then choose "Actions" and "Restore to a point in time".
+2. AWS restores the data into a new cluster, with its own endpoint. The original cluster is not changed.
+3. Copy the missing data from the new cluster to the original one, or deploy the application with the endpoint and the IAM permission (`dsql:DbConnectAdmin`) of the new cluster.
+
+The new cluster is billed like any other cluster: delete it when you no longer need it.
+
+A deleted cluster can also [be restored](https://aws.amazon.com/blogs/database/protect-aurora-dsql-clusters-with-point-in-time-recovery/) until the end of its recovery period.
+
 ## Monitoring
 
 <Tabs items={['Bref Cloud', 'CloudWatch']}>
     <Tabs.Tab>
-        The database page in [Bref Cloud](https://bref.sh/cloud) shows the activity of the database: usage (DPUs), transactions, transactions aborted by conflicts, new connections per second, commit latency and storage. It also estimates the cost of the database over the last 30 days, and lists its backups.
+        The database page in [Bref Cloud](https://bref.sh/cloud) shows the activity of the database: usage (DPUs), transactions, transactions aborted by conflicts, new connections per second, commit latency and storage. It also estimates the cost of the database over the last 30 days, and shows since when it can be restored.
     </Tabs.Tab>
     <Tabs.Tab>
         Aurora DSQL publishes its metrics in [CloudWatch](https://console.aws.amazon.com/cloudwatch/home), where you can explore them and set up alarms.
