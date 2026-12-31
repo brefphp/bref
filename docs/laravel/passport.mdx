@@ -41,8 +41,11 @@ This command generates the encryption keys in the `storage/` directory and runs 
     public function boot(): void
     {
         Passport::loadKeysFrom(base_path('storage'));
+        Passport::$validateKeyPermissions = false;
     }
     ```
+
+    The second line is needed since Passport 13, which rejects key files packaged with mode `644` or `755`. The mode cannot be changed on Lambda because the application directory is read-only.
 
     ### Deploy
 
