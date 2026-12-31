@@ -204,7 +204,8 @@ final class HttpRequestEvent implements LambdaEvent
                 continue;
             }
             [$cookieName, $cookieValue] = $explode;
-            $cookies[$cookieName] = urldecode($cookieValue);
+            // Like PHP, keep the first value: browsers send the cookie with the most specific path first
+            $cookies[$cookieName] ??= urldecode($cookieValue);
         }
         return $cookies;
     }
