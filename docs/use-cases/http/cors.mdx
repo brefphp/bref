@@ -1,0 +1,84 @@
+---
+description: "Configure CORS in API Gateway or your PHP application."
+---
+
+# CORS
+
+When a website calls an API on another domain from the browser (for example a single-page application), the browser needs [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) headers in the responses. With the default Bref setup (API Gateway v2 HTTP API), there are two places to set them, API Gateway or the PHP application: choose one, not both.
+
+## In API Gateway
+
+CORS is configured for the whole API:
+
+```yml filename="serverless.yml"
+provider:
+    httpApi:
+        cors: true
+```
+
+This allows all origins. API Gateway then answers the preflight `OPTIONS` requests itself, without invoking Lambda, and adds the CORS headers to the application's responses to cross-origin requests. To restrict the configuration (see [all options](https://github.com/oss-serverless/osls/blob/4.x/docs/events/http-api.md#cors-setup)):
+
+```yml filename="serverless.yml"
+provider:
+    httpApi:
+        cors:
+            allowedOrigins: ['https://app.example.com']
+            allowedHeaders: [Content-Type, Authorization]
+            allowedMethods: [GET, POST]
+            allowCredentials: true
+```
+
+> [!WARNING]
+>
+> With this configuration, API Gateway [ignores the CORS headers returned by the application](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html). If the CORS configuration of your framework seems to have no effect, remove `cors` from `serverless.yml`.
+
+If the `httpApi: '*'` route uses an authorizer, preflight requests need [an extra route without authorization](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html).
+
+## In the application
+
+This is useful when the rules depend on the route or on the environment, or to keep them in PHP code. With the default `httpApi: '*'` event, no authorizer and no `cors` in `serverless.yml`, API Gateway sends every request to the application, preflight `OPTIONS` requests included, so the framework handles CORS like on any server:
+
+- Laravel has it built in: [Laravel CORS documentation](https://laravel.com/docs/routing#cors).
+- Symfony: [NelmioCorsBundle](https://symfony.com/bundles/NelmioCorsBundle/current/index.html).
+
+## Other architectures
+
+For [alternative AWS architectures](./advanced-use-cases.mdx#alternative-aws-architectures):
+
+**Lambda Function URLs** ([Serverless Framework](https://github.com/oss-serverless/osls/blob/4.x/docs/guides/functions.md#lambda-function-urls), [AWS Lambda](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html#urls-cors)): do not also send CORS headers from the application. Except for preflight requests, Lambda returns both, and browsers reject a duplicated `Access-Control-Allow-Origin` header.
+
+```yml filename="serverless.yml"
+functions:
+    api:
+        url:
+            cors: true
+```
+
+**API Gateway v1 REST API** ([Serverless Framework](https://github.com/oss-serverless/osls/blob/4.x/docs/events/apigateway.md#enabling-cors)): with the default `lambda-proxy` integration, `cors: true` on each `http` event only answers the preflight requests. The application must still return the `Access-Control-Allow-Origin` header itself.
+
+```yml filename="serverless.yml"
+functions:
+    api:
+        events:
+            -   http:
+                    path: '/'
+                    method: ANY
+                    cors: true
+            -   http:
+                    path: '/{proxy+}'
+                    method: ANY
+                    cors: true
+```
+
+**Application Load Balancer**: the `alb` event has no `cors` option. You can set the headers in the application.
+
+## Testing
+
+With `cors` in the `httpApi` configuration, API Gateway only returns the CORS headers when the request has an `Origin` header, so a plain `curl` shows none.
+
+```bash
+# Preflight request
+curl -i -X OPTIONS -H "Origin: https://app.example.com" -H "Access-Control-Request-Method: GET" "https://<id>.execute-api.<region>.amazonaws.com/"
+# Normal request
+curl -i -H "Origin: https://app.example.com" "https://<id>.execute-api.<region>.amazonaws.com/"
+```
