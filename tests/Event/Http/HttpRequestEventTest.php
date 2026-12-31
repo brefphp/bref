@@ -228,6 +228,24 @@ class HttpRequestEventTest extends CommonHttpTest
         $this->assertSame(['a' => '1', 'b' => '2', 'c' => '3'], $event->getCookies());
     }
 
+    public function test the first of two cookies with the same name is used()
+    {
+        $v1 = new HttpRequestEvent([
+            'httpMethod' => 'GET',
+            'headers' => [
+                'Cookie' => 'id=first; id=second',
+            ],
+        ]);
+        $v2 = new HttpRequestEvent([
+            'version' => '2.0',
+            'requestContext' => ['http' => ['method' => 'GET']],
+            'cookies' => ['id=first', 'id=second'],
+        ]);
+
+        $this->assertSame(['id' => 'first'], $v1->getCookies());
+        $this->assertSame(['id' => 'first'], $v2->getCookies());
+    }
+
     /**
      * @dataProvider provide query strings
      */
